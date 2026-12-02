@@ -1,0 +1,14 @@
+# Where each file came from, one entry per file. The door brought these files in as they
+# were, so each one's origin is unknown until you say: ai (with tool), you, cc0, licensed.
+# - path: index.html         # relative to this game's folder
+#   sha256: <its hash>       # the bytes it came in with
+#   origin: unknown          # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+- path: index.html
+  sha256: a68b960dde447fcdda6b9ce45c4308ba918b08d2ff1c8806472f54cf0f2e5413
+  origin: unknown
+- path: three.min.js         # copied from the project's assets/ so the page runs from this folder
+  sha256: 7ae04663bb431808bc025280122162029ea3a354efc5fcca8bd8f95d1a1933e9
+  origin: licensed           # three.js library (MIT licence), vendored
+- path: three-post.js        # copied from the project's assets/ so the page runs from this folder
+  sha256: 7efef311a689705cf04356addb4ea9582bda4d577997757f05e7dc9ec749c874
+  origin: licensed           # three.js post-processing add-ons (MIT licence), vendored

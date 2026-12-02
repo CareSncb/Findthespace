@@ -1,0 +1,2 @@
+start	click:text=+_Nieuwe_speler
+play	KeyT KeyO KeyM Enter wait:1
