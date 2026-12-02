@@ -48,6 +48,12 @@ Une barre de temps par situation : 3 s puis 2,2 s au niveau 1, et ça accélère
 - [x] Entraînement par thème (points faibles, pressing à deux, une-deux, repli, coups de pied arrêtés) et défi du jour
 - [x] Trophées (6 coupes), maillots débloqués, étoiles, note sur 10, partage du résultat
 - [x] Mode coach : le coach crée ses situations et les envoie par lien ; espace parents protégé par un code ; limite de matchs par jour
+- [x] V2 · Moteur « lecture du jeu » : ligne de passe, espace libre, distance au ballon, hors-jeu, largeur, profondeur, triangles ; chaque erreur expliquée en une phrase *(you said: « expliquer les erreurs plutôt que Mauvaise réponse »)*
+- [x] V2 · 7 exercices : Trouver l'espace, Se démarquer, Proposer une solution, Largeur, Profondeur, Anticiper, Jeu collectif ; carte d'objectif, difficulté qui monte, aides qui disparaissent, zones vertes des bons espaces *(you said)*
+- [x] V2 · Caméra qui cadre l'action pendant la décision ; progression tactique par compétence *(you said)*
+- [ ] V2 · Refonte graphique des joueurs, du terrain et de l'éclairage *(you said: priorité 1)*
+- [ ] V2 · Refonte des menus et écrans (accueil, résultats, statistiques, paramètres) *(you said)*
+- [ ] V2 · Reporter la V2 dans `src/game.html` (l'app iPhone)
 
 ## Keep
 -
@@ -60,6 +66,9 @@ Une barre de temps par situation : 3 s puis 2,2 s au niveau 1, et ça accélère
 
 ## Build order
 1. Le jeu tel qu'importé (tout ce qui est `[x]` ci-dessus).
+2. V2 pédagogie : moteur de lecture du jeu et 7 exercices (fait).
+3. V2 graphisme : joueurs, terrain, éclairage, puis menus.
+4. V2 dans l'app iPhone.
 
 ---
 **Kill condition:**
