@@ -344,7 +344,12 @@ input[type=text]:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px #
 .level.coachs{background:linear-gradient(100deg,#2a6be2,#163d8a)!important;box-shadow:0 6px 18px #2a6be255!important}
 .level.theme strong,.level.coachs strong{font-size:23px}
 .level.drill{background:linear-gradient(100deg,#13836b,#0b3f5c)!important;box-shadow:0 6px 18px #13836b55,inset 0 1px 0 #ffffff40!important}
-.level.drill strong{font-size:23px}.level.drill .stars{color:var(--gold);letter-spacing:.05em}
+.level.drill strong{font-size:23px}
+.tac-card{background:#0a1529d9;border:1px solid #ffffff2b;border-radius:14px;padding:10px 13px;display:flex;flex-direction:column;gap:6px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tac-card>b{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:21px;color:var(--gold)}
+.tac-row{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 1.2em;gap:9px;align-items:center;font-size:14.5px;font-weight:700}
+.tac-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tac-row .bar{margin:0}.tac-row .bar i{background:linear-gradient(90deg,#13c27e,#74e08a)}
+.tac-row em{font-style:normal;text-align:center;color:var(--muted)}.tac-row em.up{color:var(--good)}.tac-row em.down{color:var(--bad)}.tac-row.none{opacity:.45}.level.drill .stars{color:var(--gold);letter-spacing:.05em}
 .lv-label{margin:8px 0 0;font-family:var(--display);font-size:20px;color:var(--gold);text-transform:uppercase}
 .coach-note{background:#2a6be2;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:8px}
 .ce-in{width:100%;min-height:44px;font:inherit;font-size:16px;background:#ffffff14;color:var(--chalk);border:1px solid #ffffff44;border-radius:9px;padding:8px 10px;resize:vertical}
@@ -1907,11 +1912,37 @@ function GL_fit(){
       if(ok)break;
     }
     GL.matchPos=cam.position.clone();GL.matchLook=look;
+    if(GL.focusPts)GL_focus(GL.focusPts);
     cam.setViewOffset(R.width,R.height,-R.left,-R.top,w,h);
     cam.position.copy(GL.camPos);cam.lookAt(GL.camLook);cam.updateMatrixWorld();
   }else{cam.clearViewOffset();cam.aspect=w/h;cam.updateProjectionMatrix();GL.rect={left:0,top:0}}
 }
-function GL_setMode(mode){GL.mode=mode;GL_fit();if(GL.nearStand)GL.nearStand.forEach(o=>{o.visible=mode!=='match'})}
+/** V2 broadcast camera: frames only the part of the pitch that matters for this decision
+    (ball, child, nearby players, every possible answer), so players read bigger on a phone.
+    pts = pitch points to keep in view, or null for the whole pitch. */
+function GL_focus(pts){
+  if(!GL.on)return;
+  if(!pts||tune.cam_focus==='off'){GL.focusPts=null;GL.focusPos=GL.focusLook=null;return}
+  GL.focusPts=pts;
+  const R=$('wrap').getBoundingClientRect();if(R.width<10||R.height<10)return;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+  const pad=8;x0-=pad;x1+=pad;y0-=pad*1.6;y1+=pad;
+  if(x1-x0<tune.cam_min_w){const c=(x0+x1)/2;x0=c-tune.cam_min_w/2;x1=c+tune.cam_min_w/2}
+  if(y1-y0<tune.cam_min_h){const c=(y0+y1)/2;y0=c-tune.cam_min_h/2;y1=c+tune.cam_min_h/2}
+  x0=Math.max(x0,-3);x1=Math.min(x1,103);y0=Math.max(y0,-3);y1=Math.min(y1,143);
+  const T=GL.T,cam=GL.cam.clone();cam.clearViewOffset();cam.aspect=R.width/R.height;cam.updateProjectionMatrix();
+  const cx=(x0+x1)/2-50,cz=(y0+y1)/2-70,look=new T.Vector3(cx,0,cz-4),v=new T.Vector3(),corners=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]];
+  let k=.2;for(;k<4;k*=1.03){cam.position.set(cx,128*k,cz+92*k);cam.lookAt(look);cam.updateMatrixWorld();let ok=true;for(const [x,y] of corners){v.set(x-50,0,y-70).project(cam);if(Math.abs(v.x)>.96||v.y>.84||v.y<-.95){ok=false;break}}if(ok)break}
+  if(GL.matchPos&&cam.position.y>=GL.matchPos.y*.97){GL.focusPos=GL.focusLook=null;return}
+  GL.focusPos=cam.position.clone();GL.focusLook=look;
+}
+/** The points a decision needs on screen: ball, child, answers, and players near the ball. */
+function focusPoints(ballP,meP,answers,pos){
+  const pts=[ballP,meP,...answers];
+  [...pos.us,...pos.them].forEach(o=>{if(Math.hypot(o.x-ballP.x,o.y-ballP.y)<36)pts.push(o)});
+  return pts;
+}
+function GL_setMode(mode){GL.mode=mode;if(mode!=='match')GL_focus(null);GL_fit();if(GL.nearStand)GL.nearStand.forEach(o=>{o.visible=mode!=='match'})}
 function GL_menuScene(){
   /* Lineup on the pitch behind the menus */
   if(!GL.on)return;
@@ -2012,8 +2043,8 @@ function GL_render(ts){
   /* Camera */
   let wantPos,wantLook;const o=ts/1000*(reduced?0:1);
   if(inMatch&&GL.matchPos){
-    const panX=(ball.x-50)*.05;GL.zoom=Math.max(0,GL.zoom-dt*.7);
-    wantPos=GL.matchPos.clone();wantPos.x+=panX;wantLook=GL.matchLook.clone();wantLook.x+=panX*.8;
+    const panX=GL.focusPos?0:(ball.x-50)*.05;GL.zoom=Math.max(0,GL.zoom-dt*.7);
+    wantPos=(GL.focusPos||GL.matchPos).clone();wantPos.x+=panX;wantLook=(GL.focusLook||GL.matchLook).clone();wantLook.x+=panX*.8;
     GL.coachPan=(GL.coachPan||0)+((view.coach?15:0)-(GL.coachPan||0))*Math.min(1,dt*4);wantPos.z+=GL.coachPan;wantLook.z+=GL.coachPan;
     GL.skillZoom=(GL.skillZoom||0)+((GL.skillCam?1:0)-(GL.skillZoom||0))*Math.min(1,dt*5);
     if(GL.skillZoom>.001&&me){const fx=me.x-50,fz=me.y-70;wantPos=wantPos.clone().lerp(new T.Vector3(fx,46,fz+44),GL.skillZoom*.72);wantLook=wantLook.clone().lerp(new T.Vector3(fx,4,fz-8),GL.skillZoom*.72)}
@@ -2489,8 +2520,20 @@ function renderLevels(){
   const label=txt=>{const h=document.createElement('p');h.className='section-label lv-label';h.textContent=txt;box.appendChild(h)};
   const extra=(cls,id,mark,title,sub,score,go)=>{const b=document.createElement('button');b.className='level '+cls;b.id=id;b.innerHTML='<span class="num"></span><span><strong></strong><small></small></span><span class="stars"></span>';b.querySelector('.num').textContent=mark;b.querySelector('strong').textContent=title;b.querySelector('small').textContent=sub;b.querySelector('.stars').textContent=score;b.onclick=go;box.appendChild(b)};
   if(levelTab==='drill'){
-    label(t('Leer bewegen zonder bal','Apprends à te déplacer sans ballon'));
     const tp=store.get(tacKey(),{});
+    /* Tactical progress: one bar per skill, last run, with the trend since the first run */
+    if(DRILLS.some(d=>tp[d.id]&&tp[d.id].runs.length)){
+      const card=document.createElement('div');card.className='tac-card';card.id='tacCard';
+      card.innerHTML=`<b>${t('Mijn spelinzicht','Ma lecture du jeu')}</b>`;
+      DRILLS.forEach(d=>{const runs=(tp[d.id]&&tp[d.id].runs)||[];const last=runs[runs.length-1],first=runs[0];
+        const pc=last?Math.round(last.g/Math.max(1,last.n)*100):0,tr=last&&runs.length>1?Math.sign(last.g/last.n-first.g/first.n):0;
+        const row=document.createElement('div');row.className='tac-row'+(last?'':' none');
+        row.innerHTML='<span></span><div class="bar"><i></i></div><em></em>';row.querySelector('span').textContent=p2(d.n);
+        row.querySelector('i').style.width=pc+'%';row.querySelector('em').textContent=last?(tr>0?'▲':tr<0?'▼':'•'):'–';if(tr)row.querySelector('em').className=tr>0?'up':'down';
+        card.appendChild(row)});
+      box.appendChild(card);
+    }
+    label(t('Leer bewegen zonder bal','Apprends à te déplacer sans ballon'));
     DRILLS.forEach((d,i)=>{const st=store.get(drillKey(d.id),0),runs=(tp[d.id]&&tp[d.id].runs)||[],last=runs[runs.length-1];
       extra('drill','drill-'+d.id,String(i+1),p2(d.n),p2(d.s)+(last?` · ${t('laatst','dernier')} ${last.g}/${last.n}`:''),starText(st),()=>startDrill(d))});
   }
@@ -2586,7 +2629,7 @@ async function startMatch(lv,opt){
   if(!store.get('fts-intro-'+setup.name.toLowerCase(),false))await runIntro();
   const my=++token;tweens.forEach(x=>x.res());tweens=[];
   try{speechSynthesis.cancel()}catch(e){}
-  GL.mode='match';buildTeams();clearScene();bg=null;GL.showHero=false;if(GL.on){GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
+  GL.mode='match';GL_focus(null);buildTeams();clearScene();bg=null;GL.showHero=false;if(GL.on){GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
   G={lv,us:0,them:0,i:0,n:tune.match_situations,nOpen:tune.match_situations/2,nDicht:tune.match_situations/2,pts:0,open:0,dicht:0,fast:0,streak:0,best:0,rtSum:0,rtN:0,miss:[],missDetail:[],log:[],list:L_.live?[]:L_.theme?pickTheme(opt.k):L_.coach?opt.q.slice(0,COACH_MAX).map(q=>Object.assign({coach:true},q)):pickSituations(),opt};
   if(!L_.live){G.n=G.list.length;G.nOpen=G.list.filter(x=>x.coach?x.b[0]===0:x.s==='open').length;G.nDicht=G.n-G.nOpen}
   $('coachNote').hidden=true;G.pace=1;G.badRun=0;$('liveToast').hidden=true;$('streak').hidden=true;
@@ -2607,6 +2650,7 @@ async function playAction(sit,my){
   const c=sit.coach?composeCoach(sit):compose(sit,slotOf());c.sit=sit;
   c.pos.us.forEach((o,i)=>{runTo(us[i],o.x,o.y)});
   c.pos.them.forEach((o,i)=>{runTo(them[i],o.x,o.y)});
+  if(G.lv>=1)GL_focus(focusPoints({x:c.ball[0],y:c.ball[1]},c.pos.us[c.meIdx],[c.ideal,...(c.alts||[]),...(c.decoys||[]),...(c.taken||[])],c.pos));
   const carrier=c.isOpen?us[c.carrier]:them[c.carrier];
   /* The carrier and the ball meet, rolling along the grass */
   runTo(carrier,c.pos[c.isOpen?'us':'them'][c.carrier].x,c.pos[c.isOpen?'us':'them'][c.carrier].y,420,920);
@@ -2840,7 +2884,7 @@ async function startDrill(dr){
   await drillIntro(dr);
   const my=++token;tweens.forEach(x=>x.res());tweens=[];
   try{speechSynthesis.cancel()}catch(e){}
-  GL.mode='match';buildTeams();
+  GL.mode='match';GL_focus(null);buildTeams();
   /* Exercises are about moving without the ball: a keeper plays them as a midfielder */
   if(me&&me.gk){me.me=false;me=us.find(a=>a.slot.role==='CM')||us.find(a=>a.slot.role==='ST')||us[1];me.me=true}
   clearScene();bg=null;GL.showHero=false;if(GL.on){GL_syncTeams();GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
@@ -2866,6 +2910,7 @@ async function playDrill(dr,k,my){
   view={};setDock('');hideBanner();possShown=null;$('poss').hidden=true;
   const sc=drillScene(dr,k);if(!sc){G.n--;G.nOpen--;return}
   G.scene=sc;
+  GL_focus(focusPoints(sc.pos.us[sc.ci],sc.start,[sc.read.bp,...sc.read.cells.filter(c=>c.s>=sc.read.best*tune.drill_good)],sc.pos));
   sc.pos.us.forEach((o,i)=>{if(us[i]!==me)runTo(us[i],o.x,o.y,420,1100)});
   sc.pos.them.forEach((o,i)=>runTo(them[i],o.x,o.y,420,1100));
   runTo(me,sc.start.x,sc.start.y,420,1100);
@@ -2941,13 +2986,13 @@ function finishDrill(){
   {const sb=$('rShare'),txt=t(`Find the Space · oefening “${p2(dr.n)}”: ${setup.name} heeft ${good}/${n} goede plaatsen.`,`Find the Space · exercice « ${p2(dr.n)} » : ${setup.name} a ${good}/${n} bons placements.`);sb.hidden=false;sb.textContent=t('Deel mijn resultaat','Partager mon résultat');sb.onclick=()=>shareText(txt,sb)}
   $('rAgain').textContent=t('Nog eens','Recommencer');$('rMenu').textContent=t('Andere oefening','Autre exercice');
   if(GL.on){GL.hero=me||us[us.length-1];if(stars>=2){setAct(GL.hero,'cheer',60000);GL.jump=.8}else setAct(GL.hero,'despair',3000)}
-  sfx.whistle();show('result');if(stars===3)celebrate();
+  GL_focus(null);sfx.whistle();show('result');if(stars===3)celebrate();
 }
 /** Tactical overlays: good spaces, defenders' shadows, the pass line, the next pass, the third man. */
 function drawTactics(){
   const c=ctx;
   if(view.shadows){const a=view.shadows.from;them.forEach(o=>{if(o.gk||o===ball.owner)return;const d=dist(o,a);if(d<6||d>42)return;
-    const ux=(o.x-a.x)/d,uy=(o.y-a.y)/d,nx=-uy,ny=ux,L=26,w0=2.4,w1=2.4+L*.3,pts=[[o.x+nx*w0,o.y+ny*w0],[o.x+ux*L+nx*w1,o.y+uy*L+ny*w1],[o.x+ux*L-nx*w1,o.y+uy*L-ny*w1],[o.x-nx*w0,o.y-ny*w0]].map(([x,y])=>proj(clamp(x,3,97),clamp(y,3,137)));
+    const ux=(o.x-a.x)/d,uy=(o.y-a.y)/d,nx=-uy,ny=ux,L=26,w0=2.6,w1=2.6+L*.3,sx=o.x+ux*3,sy=o.y+uy*3,pts=[[sx+nx*w0,sy+ny*w0],[sx+ux*L+nx*w1,sy+uy*L+ny*w1],[sx+ux*L-nx*w1,sy+uy*L-ny*w1],[sx-nx*w0,sy-ny*w0]].map(([x,y])=>proj(clamp(x,3,97),clamp(y,3,137)));
     const g=c.createLinearGradient(pts[0].x,pts[0].y,(pts[1].x+pts[2].x)/2,(pts[1].y+pts[2].y)/2);g.addColorStop(0,'rgba(255,70,70,.55)');g.addColorStop(1,'rgba(255,70,70,.04)');
     c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=g;c.fill();
     c.strokeStyle='rgba(255,141,125,.75)';c.lineWidth=1.6;c.setLineDash([6,5]);c.beginPath();c.moveTo(pts[0].x,pts[0].y);c.lineTo(pts[1].x,pts[1].y);c.moveTo(pts[3].x,pts[3].y);c.lineTo(pts[2].x,pts[2].y);c.stroke();c.setLineDash([])})}
@@ -3363,7 +3408,7 @@ async function sceneBeaten(carrier,my){
   sfx.bad();return{x:tx,y:ty};
 }
 async function resolveAction(c,a,ms,total,carrier,my){
-  const j=judge(c,a),isOpen=c.isOpen,alive=()=>my===token;paceAfter(j.res,ms<total*.5);
+  const j=judge(c,a),isOpen=c.isOpen,alive=()=>my===token;paceAfter(j.res,ms<total*.5);GL_focus(null);
   /* V2: when the child is hidden, offside, marked or on a team-mate, say exactly that */
   if(isOpen&&a.kind==='tap'&&j.res!=='good'&&!c.coach){const info=spotRead({x:a.x,y:a.y},{carrier,mates:us.filter(x=>x!==me),opps:them,mode:'support'}),dg=diagnose(info,'support');if(['hidden','offside','crowd','marked'].includes(dg))j.tip=EXPL[dg]}
   const snap=[...us,...them].map(q=>({a:q,x:q.x,y:q.y})),mine=j.spot?{x:j.spot.x,y:j.spot.y}:{x:me.x,y:me.y};
@@ -3879,7 +3924,7 @@ $('pickNl').onclick=()=>setLang('nl');$('pickFr').onclick=()=>setLang('fr');
 $('quit').onclick=()=>setPaused(true);
 $('pauseGo').onclick=()=>setPaused(false);
 $('pauseStop').onclick=()=>{setPaused(false);stopMatch()};
-const stopMatch=()=>{token++;coachRun++;$('coach').hidden=true;scripts.forEach(x=>x.res());scripts=[];GL.skillCam=false;if(me)me.skill=null;deciding=null;advance=null;clearTimeout(goTimer);tweens.forEach(x=>x.res());tweens=[];clearScene();try{speechSynthesis.cancel()}catch(e){}hideBanner();show('setup');goStep(4)};
+const stopMatch=()=>{token++;GL_focus(null);coachRun++;$('coach').hidden=true;scripts.forEach(x=>x.res());scripts=[];GL.skillCam=false;if(me)me.skill=null;deciding=null;advance=null;clearTimeout(goTimer);tweens.forEach(x=>x.res());tweens=[];clearScene();try{speechSynthesis.cancel()}catch(e){}hideBanner();show('setup');goStep(4)};
 $('rMenu').onclick=()=>{if(coachBack){coachBack=false;show('coachEd');renderCoachEditor();return}if(G.drill)levelTab='drill';const back=G.lv>=4;show('setup');goStep(back?4:3)};
 $('rAgain').onclick=()=>G.drill?startDrill(G.drill):startMatch(G.lv,G.opt);
 $('langNl').onclick=()=>setLang('nl');$('langFr').onclick=()=>setLang('fr');

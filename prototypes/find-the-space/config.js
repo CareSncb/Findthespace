@@ -45,6 +45,11 @@ window.CONFIG = {
   drill_good: { value: 0.8, min: 0.5, max: 1, step: 0.02 },    // share of the best spot's score that counts as good
   drill_close: { value: 0.55, min: 0.2, max: 0.9, step: 0.05 },// share that counts as almost
 
+  // ---- Camera (V2): frames the action instead of the whole pitch while the child decides
+  cam_focus: { value: 'on', options: ['on', 'off'] },
+  cam_min_w: { value: 62, min: 40, max: 100, step: 2 },        // narrowest view, pitch units across
+  cam_min_h: { value: 66, min: 40, max: 140, step: 2 },        // shortest view, pitch units deep
+
   // ---- Movement
   run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
 };
