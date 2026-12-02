@@ -1,9 +1,12 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION · brought in from src/game.html, tag baseline/find-the-space -->
 <title>Find the Space</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Barlow+Condensed:ital,wght@1,800&display=swap">
 <script src="three.min.js"></script>
 <script src="three-post.js"></script>
+<script src="config.js"></script>
+<script src="tune.js"></script>
 <style>
 /* Layout: a floodlit stadium at night. Setup is a four-step walk to the pitch; the match is a TV broadcast with the decision under the thumb. */
 :root{
@@ -562,6 +565,8 @@ input[type=text]:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px #
 
 <script>
 "use strict";
+/* PROTOTYPE - NOT FOR PRODUCTION. Tuning values live in config.js, read live: tune.speed is CONFIG.speed.value */
+const tune=new Proxy({},{get:(_,k)=>CONFIG[k].value});
 /* ========== Language ========== */
 let lang='nl';
 const t=(nl,fr)=>lang==='fr'?fr:nl, p2=a=>lang==='fr'?a[1]:a[0];
@@ -571,12 +576,12 @@ const $=id=>document.getElementById(id);
 const R=(id,role,x,y,no,nl,fr,sn,sf)=>({id,role,x,y,no,nl,fr,sn,sf});
 const GK=R('gk','GK',50,133,1,'Doelman','Gardien','Keeper','Gardien');
 const FORMATS={
- 5:{players:5,size:1,radius:[15,25],line:[38,62],box:[[26,74,20]],name:['5 tegen 5','5 contre 5'],sub:['Klein veld, veel aan de bal','Petit terrain, beaucoup de ballons'],slots:[GK,
+ 5:{players:5,size:1,get radius(){return[tune.good_radius_5,tune.close_radius_5]},line:[38,62],box:[[26,74,20]],name:['5 tegen 5','5 contre 5'],sub:['Klein veld, veel aan de bal','Petit terrain, beaucoup de ballons'],slots:[GK,
    R('d','CB',50,106,2,'Verdediger','Défenseur','Achter','Arrière'),
    R('l','W',14,80,7,'Linkerflank','Ailier gauche','Links','Gauche'),
    R('r','W',86,80,11,'Rechterflank','Ailier droit','Rechts','Droite'),
    R('s','ST',50,50,9,'Spits','Attaquant','Spits','Attaquant')]},
- 8:{players:8,size:.86,radius:[13,22],line:[39,61],box:[[22,78,22]],name:['8 tegen 8','8 contre 8'],sub:['Drie lijnen op een half veld','Trois lignes sur un demi-terrain'],slots:[GK,
+ 8:{players:8,size:.86,get radius(){return[tune.good_radius_8,tune.close_radius_8]},line:[39,61],box:[[22,78,22]],name:['8 tegen 8','8 contre 8'],sub:['Drie lijnen op een half veld','Trois lignes sur un demi-terrain'],slots:[GK,
    R('lb','FB',18,108,3,'Linksachter','Arrière gauche','Links','Arr. G'),
    R('cb','CB',50,113,4,'Centrale verdediger','Défenseur central','Centraal','Central'),
    R('rb','FB',82,108,2,'Rechtsachter','Arrière droit','Rechts','Arr. D'),
@@ -584,7 +589,7 @@ const FORMATS={
    R('cm','CM',50,84,8,'Centrale middenvelder','Milieu central','Midden','Milieu'),
    R('rm','W',84,76,11,'Rechtermiddenvelder','Milieu droit','Rechts','Mil. D'),
    R('st','ST',50,50,9,'Spits','Attaquant','Spits','Attaquant')]},
- 11:{players:11,size:.76,radius:[11,19],line:[42,58],box:[[20,80,24],[36,64,9]],name:['11 tegen 11','11 contre 11'],sub:['Groot veld, iedereen zijn taak','Grand terrain, chacun son rôle'],slots:[GK,
+ 11:{players:11,size:.76,get radius(){return[tune.good_radius_11,tune.close_radius_11]},line:[42,58],box:[[20,80,24],[36,64,9]],name:['11 tegen 11','11 contre 11'],sub:['Groot veld, iedereen zijn taak','Grand terrain, chacun son rôle'],slots:[GK,
    R('lb','FB',13,108,3,'Linksachter','Arrière gauche','Links','Arr. G'),
    R('lcb','CB',36,115,5,'Linkse centrale verdediger','Défenseur central gauche','Centr. L','Déf. G'),
    R('rcb','CB',64,115,4,'Rechtse centrale verdediger','Défenseur central droit','Centr. R','Déf. D'),
@@ -999,14 +1004,14 @@ function directionHint(from,to){
   return t(`Je moest meer ${parts.join(' en ')} gaan.`,`Tu devais aller plus ${parts.join(' et ')}.`);
 }
 const LEVELS=[
- {n:['Open of dicht?','Ouvrir ou fermer ?'],s:['Kijk wie de bal heeft en kies','Regarde qui a le ballon et choisis'],time:[3,2.2]},
- {n:['Kies je plek','Choisis ta place'],s:['Tik op de beste ring','Touche le meilleur cercle'],time:[4,3]},
- {n:['Echte match','Vrai match'],s:['Tik zelf waar je gaat staan','Touche toi-même où te placer'],time:[4,2.8]},
+ {n:['Open of dicht?','Ouvrir ou fermer ?'],s:['Kijk wie de bal heeft en kies','Regarde qui a le ballon et choisis'],get time(){return[tune.lv1_time_start,tune.lv1_time_end]}},
+ {n:['Kies je plek','Choisis ta place'],s:['Tik op de beste ring','Touche le meilleur cercle'],get time(){return[tune.lv2_time_start,tune.lv2_time_end]}},
+ {n:['Echte match','Vrai match'],s:['Tik zelf waar je gaat staan','Touche toi-même où te placer'],get time(){return[tune.lv3_time_start,tune.lv3_time_end]}},
  {n:['Live match','Match en direct'],s:['De match stopt nooit: loop waar je wilt','Le match ne s’arrête jamais : cours où tu veux'],time:[4.2,2.6],live:true},
  {n:['Thema','Thème'],s:['Eén idee oefenen','Travailler une idée'],time:[4.6,3.4],hidden:true,theme:true},
  {n:['Coach','Coach'],s:['Situaties van je coach','Situations de ton coach'],time:[4.8,3.6],hidden:true,coach:true}
 ];
-const LIVE_N=30,THEME_N=6,COACH_MAX=10;
+const COACH_MAX=10;
 const THEMES=[
  {k:'weak',n:['Mijn zwakke punten','Mes points faibles'],s:['De situaties waar je het vaakst mis was','Les situations où tu te trompes le plus']},
  {k:'press2',n:['Samen druk zetten','Pressing à deux'],s:['Eén zet druk, de ander helpt','Un presse, l’autre aide']},
@@ -1023,12 +1028,12 @@ function themePool(k){return k==='weak'?weakList():k==='daily'?rolePool():rolePo
 function pickTheme(k){
   if(k==='daily')return dailyList();
   const pool=themePool(k);if(!pool.length)return [];
-  const out=[];let bag=k==='weak'?pool.slice(0,THEME_N):shuffle(pool.slice());
-  while(out.length<THEME_N){if(!bag.length)bag=shuffle(pool.slice());out.push(bag.shift())}
+  const out=[];let bag=k==='weak'?pool.slice(0,tune.theme_situations):shuffle(pool.slice());
+  while(out.length<tune.theme_situations){if(!bag.length)bag=shuffle(pool.slice());out.push(bag.shift())}
   return k==='weak'?shuffle(out):out;
 }
 const themeKey=k=>`fts-theme-${setup.name.toLowerCase()}-${setup.fmt}-${setup.pos}-${k}`;
-const ACTIONS=8;
+const ACTIONS=8; /* matches saved before config.js had 8 situations: old history keeps this; new matches read tune.match_situations */
 
 /* ========== Helpers ========== */
 const memoryStore=new Map();
@@ -2100,8 +2105,7 @@ const wait=ms=>new Promise(res=>tweens.push({o:{},from:{},to:{},t0:clock,dur:ms,
 let scripts=[];
 const runScript=(dur,fn)=>new Promise(res=>scripts.push({t0:clock,dur:reduced?dur*.6:dur,fn,res}));
 function stepScripts(){const done=[];scripts=scripts.filter(x=>{const q=clamp((clock-x.t0)/x.dur,0,1);x.fn(q);if(q>=1){done.push(x.res);return false}return true});done.forEach(f=>f())}
-const RUN_SPEED=38;
-const runDur=(a,x,y,min=420,max=1500)=>clamp(Math.hypot(a.x-x,a.y-y)/RUN_SPEED*1000+160,min,max);
+const runDur=(a,x,y,min=420,max=1500)=>clamp(Math.hypot(a.x-x,a.y-y)/tune.run_speed*1000+160,min,max);
 const runTo=(a,x,y,min,max)=>tween(a,{x,y},runDur(a,x,y,min,max),'run');
 function stepTweens(){const done=[];tweens=tweens.filter(x=>{const p=clamp((clock-x.t0)/x.dur,0,1),e=x.ease==='l'?p:x.ease==='run'?(p<.2?3.125*p*p:p>.8?1-3.125*(1-p)*(1-p):1.25*p-.125):x.ease==='out'?1-(1-p)*(1-p):p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;for(const k in x.to)x.o[k]=x.from[k]+(x.to[k]-x.from[k])*e;if(p>=1){done.push(x.res);return false}return true});done.forEach(f=>f())}
 
@@ -2204,7 +2208,7 @@ function pickSituations(){
   const slot=FORMATS[setup.fmt].slots.find(s=>s.id===setup.pos);
   const pool=SITS.filter(x=>x.role===slot.role&&(!x.only5||setup.fmt===5));
   /* Missed moments first, then the least recently played. */
-  const fresh=list=>shuffle(list).sort((a,b)=>(seenSit.get(a)||0)-(seenSit.get(b)||0)).slice(0,ACTIONS/2);
+  const fresh=list=>shuffle(list).sort((a,b)=>(seenSit.get(a)||0)-(seenSit.get(b)||0)).slice(0,tune.match_situations/2);
   const op=fresh(pool.filter(x=>x.s==='open')),di=fresh(pool.filter(x=>x.s==='dicht'));
   [...op,...di].forEach(x=>seenSit.set(x,(seenSit.get(x)||0)+1));
   const out=[];let last='',run=0;
@@ -2476,7 +2480,7 @@ function renderLevels(){
   const label=txt=>{const h=document.createElement('p');h.className='section-label lv-label';h.textContent=txt;box.appendChild(h)};
   const extra=(cls,id,mark,title,sub,score,go)=>{const b=document.createElement('button');b.className='level '+cls;b.id=id;b.innerHTML='<span class="num"></span><span><strong></strong><small></small></span><span class="stars"></span>';b.querySelector('.num').textContent=mark;b.querySelector('strong').textContent=title;b.querySelector('small').textContent=sub;b.querySelector('.stars').textContent=score;b.onclick=go;box.appendChild(b)};
   if(levelTab==='idea'){label(t('Oefen één idee','Travaille une idée'));
-    themes.forEach(x=>{const best=store.get(themeKey(x.k),0);extra(x.k==='weak'?'theme weak':'theme','theme-'+x.k,x.k==='weak'?'!':'★',p2(x.n),x.k==='weak'?t(`${weakList().length} situaties om te herhalen`,`${weakList().length} situations à revoir`):p2(x.s),best&&x.k!=='weak'?`${best}/${THEME_N}`:'',()=>startMatch(4,{k:x.k}))})}
+    themes.forEach(x=>{const best=store.get(themeKey(x.k),0);extra(x.k==='weak'?'theme weak':'theme','theme-'+x.k,x.k==='weak'?'!':'★',p2(x.n),x.k==='weak'?t(`${weakList().length} situaties om te herhalen`,`${weakList().length} situations à revoir`):p2(x.s),best&&x.k!=='weak'?`${best}/${tune.theme_situations}`:'',()=>startMatch(4,{k:x.k}))})}
   if(levelTab==='coach'){label(t('Van je coach','De ton coach'));
     cs.forEach(x=>{const sl=FORMATS[x.f].slots.find(s=>s.id===x.p),best=store.get('fts-cbest-'+setup.name.toLowerCase()+'-'+x.id,null);extra('coachs','cs-'+x.id,'C',x.t||t('Coach','Coach'),`${p2(FORMATS[x.f].name)} · ${roleName(sl)} · ${x.q.length} ${t('situaties','situations')}`,best===null?'':`${best}/${x.q.length}`,()=>playCoach(x))})}
 }
@@ -2568,7 +2572,7 @@ async function startMatch(lv,opt){
   const my=++token;tweens.forEach(x=>x.res());tweens=[];
   try{speechSynthesis.cancel()}catch(e){}
   GL.mode='match';buildTeams();clearScene();bg=null;GL.showHero=false;if(GL.on){GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
-  G={lv,us:0,them:0,i:0,n:ACTIONS,nOpen:ACTIONS/2,nDicht:ACTIONS/2,pts:0,open:0,dicht:0,fast:0,streak:0,best:0,rtSum:0,rtN:0,miss:[],missDetail:[],log:[],list:L_.live?[]:L_.theme?pickTheme(opt.k):L_.coach?opt.q.slice(0,COACH_MAX).map(q=>Object.assign({coach:true},q)):pickSituations(),opt};
+  G={lv,us:0,them:0,i:0,n:tune.match_situations,nOpen:tune.match_situations/2,nDicht:tune.match_situations/2,pts:0,open:0,dicht:0,fast:0,streak:0,best:0,rtSum:0,rtN:0,miss:[],missDetail:[],log:[],list:L_.live?[]:L_.theme?pickTheme(opt.k):L_.coach?opt.q.slice(0,COACH_MAX).map(q=>Object.assign({coach:true},q)):pickSituations(),opt};
   if(!L_.live){G.n=G.list.length;G.nOpen=G.list.filter(x=>x.coach?x.b[0]===0:x.s==='open').length;G.nDicht=G.n-G.nOpen}
   $('coachNote').hidden=true;G.pace=1;G.badRun=0;$('liveToast').hidden=true;$('streak').hidden=true;
   $('tHome').textContent=(setup.club||t('THUIS','NOUS')).toUpperCase();
@@ -2583,7 +2587,7 @@ async function startMatch(lv,opt){
 async function playAction(sit,my){
   view={};setDock('');hideBanner();ball.owner=null;ball.from=ball.to=null;ball.z=0;
   possShown=null;$('poss').hidden=true;
-  const lvl=LEVELS[G.lv],total=(lvl.time[0]+(lvl.time[1]-lvl.time[0])*Math.min(1,G.i/Math.max(1,G.list.length-1)))*(tempo==='slow'?1.7:1)*(G.pace||1)*1000;
+  const lvl=LEVELS[G.lv],total=(lvl.time[0]+(lvl.time[1]-lvl.time[0])*Math.min(1,G.i/Math.max(1,G.list.length-1)))*(tempo==='slow'?tune.slow_tempo:1)*(G.pace||1)*1000;
   setBar(1);
   const c=sit.coach?composeCoach(sit):compose(sit,slotOf());c.sit=sit;
   c.pos.us.forEach((o,i)=>{runTo(us[i],o.x,o.y)});
@@ -2604,7 +2608,7 @@ async function playAction(sit,my){
   if(dir)tween(carrier,{y:carrier.y+dir},total,'l');
   if(GL.on){const c0=c;setTimeout(()=>{if(my!==token||!deciding)return;[...us,...them].forEach((a,i)=>{if(a===carrier||a===me||a.gk)return;const towardX=(c0.ball[0]-a.x)*.05,towardY=(c0.ball[1]-a.y)*.05;if(tweens.some(x=>x.o===a))return;tween(a,{x:clamp(a.x+towardX+Math.sin(i*2.3)*1.4,5,95),y:clamp(a.y+towardY+Math.cos(i*1.7)*1.4,8,132)},total,'l')})},650)}
   const t0=clock;
-  view.hint=null;if(G.lv>=2&&(G.badRun||0)>=2){const r=FORMATS[setup.fmt].radius[0];view.hint={x:clamp(c.ideal.x+(Math.random()-.5)*r*.9,6,94),y:clamp(c.ideal.y+(Math.random()-.5)*r*.9,8,134),r:r*1.7};setDock(`${c.isOpen?t('WIJ hebben de bal.','ON a le ballon.'):t('ZIJ hebben de bal.','ILS ont le ballon.')} ${t('Tip: kijk in de gele zone!','Astuce : regarde dans la zone jaune !')}`)}
+  view.hint=null;if(G.lv>=2&&(G.badRun||0)>=tune.hint_after_errors){const r=FORMATS[setup.fmt].radius[0];view.hint={x:clamp(c.ideal.x+(Math.random()-.5)*r*.9,6,94),y:clamp(c.ideal.y+(Math.random()-.5)*r*.9,8,134),r:r*1.7};setDock(`${c.isOpen?t('WIJ hebben de bal.','ON a le ballon.'):t('ZIJ hebben de bal.','ILS ont le ballon.')} ${t('Tip: kijk in de gele zone!','Astuce : regarde dans la zone jaune !')}`)}
   const answer=await new Promise(res=>{deciding={t0,total,res,c}});
   deciding=null;if(my!==token)return;
   hideBanner();$('choices').hidden=true;$('prompt').hidden=true;view.rings=null;setBar(0);
@@ -2806,7 +2810,7 @@ function teamShift(c,carrier){
 /* ========== Live match: one long match, the ball keeps changing teams ========== */
 let toastTimer=0;
 function liveToast(txt,kind){const el=$('liveToast');el.textContent=txt;el.className='live-toast '+kind;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},kind==='bad'?2000:1100)}
-const liveMinute=k=>{const h=LIVE_N/2,step=25/h;return k<h?Math.round(1+k*step):Math.round(26+(k-h)*step)};
+const liveMinute=k=>{const h=tune.live_phases/2,step=25/h;return k<h?Math.round(1+k*step):Math.round(26+(k-h)*step)};
 function pickLive(slot,s,target){
   const pool=SITS.filter(x=>x.role===slot.role&&x.s===s&&(!x.only5||setup.fmt===5));
   const flips=slot.x>50?[true]:slot.x<50?[false]:[false,true];
@@ -2820,14 +2824,14 @@ function pickLive(slot,s,target){
 const FLOW_SETTLE=650;
 function kickoffReset(){ball.owner=null;ball.from=ball.to=null;ball.z=0;ball.fall=0;ball.x=50;ball.y=70}
 async function runLive(my){
-  const slot=slotOf(),half=LIVE_N/2;
+  const slot=slotOf(),half=tune.live_phases/2;
   Object.assign(G,{n:0,nOpen:0,nDicht:0,used:new Map(),demos:[],live:{turnGood:0,turnN:0,counterGoals:0,myGoals:0,trailed:false,half2:0,half2n:0}});
   const firstBall=Math.random()<.5?'open':'dicht';
   let st={poss:firstBall,target:firstBall==='open'?[50,76]:[50,62],turn:false,counter:false};
   kickoffReset();
   const ik='fts-liveintro-'+setup.name.toLowerCase();
   if(!store.get(ik,false)){store.set(ik,true);banner(t('Tik op het veld om te lopen. De anderen wachten niet op jou!','Touche le terrain pour courir. Les autres ne t’attendent pas !'));await wait(2200);if(my!==token)return;hideBanner()}
-  for(let k=0;k<LIVE_N;k++){
+  for(let k=0;k<tune.live_phases;k++){
     if(k===half){
       $('liveToast').hidden=true;setDock('');setBar(0);sfx.whistle();banner(t('Rust','Mi-temps'),true);
       await wait(1100);if(my!==token)return;hideBanner();kickoffReset();
@@ -2848,7 +2852,7 @@ async function runLive(my){
 async function flowPhase(pick,st,my){
   const slot=slotOf(),k=G.i,lvl=LEVELS[G.lv];
   view.marker=null;hideBanner();ball.fall=0;
-  const total=(2500-600*(k/(LIVE_N-1)))*(tempo==='slow'?1.5:1)*clamp(G.pace||1,.85,1.25);
+  const total=(tune.live_time_start_ms-(tune.live_time_start_ms-tune.live_time_end_ms)*(k/(tune.live_phases-1)))*(tempo==='slow'?tune.live_slow_tempo:1)*clamp(G.pace||1,.85,1.25);
   const c=compose(pick.sit,slot,pick.flip);c.sit=pick.sit;
   /* Team-mates support the ball like a real team: forwards go ahead of it, the back line moves up behind it */
   {const F=FORMATS[setup.fmt],by=c.ball[1],free=q=>[c.ideal,...(c.alts||[])].every(z=>Math.hypot(z.x-q.x,z.y-q.y)>=14);
@@ -2861,7 +2865,7 @@ async function flowPhase(pick,st,my){
   c.pos.them.forEach((o,i)=>runTo(them[i],o.x,o.y,380,1500));
   const carrier=c.isOpen?us[c.carrier]:them[c.carrier],cp=c.pos[c.isOpen?'us':'them'][c.carrier];
   view.hint=null;
-  if((G.badRun||0)>=2){const r=FORMATS[setup.fmt].radius[0];view.hint={x:clamp(c.ideal.x+(Math.random()-.5)*r*.9,6,94),y:clamp(c.ideal.y+(Math.random()-.5)*r*.9,8,134),r:r*1.7}}
+  if((G.badRun||0)>=tune.hint_after_errors){const r=FORMATS[setup.fmt].radius[0];view.hint={x:clamp(c.ideal.x+(Math.random()-.5)*r*.9,6,94),y:clamp(c.ideal.y+(Math.random()-.5)*r*.9,8,134),r:r*1.7}}
   const who=c.isOpen?t('WIJ hebben de bal!','ON a le ballon !'):t('ZIJ hebben de bal!','ILS ont le ballon !');
   setDock(`${who} ${view.hint?t('Kijk in de gele zone!','Regarde la zone jaune !'):c.isOpen?t('Loop vrij!','Démarque-toi !'):t('Sluit af!','Ferme !')}`);
   setBar(1);possShown=null;
@@ -2907,7 +2911,7 @@ async function flowResolve(c,a,ms,total,carrier,st,my){
   if(!good&&c.sit){seenSit.set(c.sit,-3);const idx=SITS.indexOf(c.sit);if(idx>=0){G.miss.push(idx);G.missDetail.push({id:idx,late:j.res==='late'})}}
   if(a.kind!=='late'){G.rtSum+=ms;G.rtN++}
   if(st.turn){L.turnN++;if(good)L.turnGood++}
-  if(G.i>=LIVE_N/2){L.half2n++;if(good)L.half2++}
+  if(G.i>=tune.live_phases/2){L.half2n++;if(good)L.half2++}
   $('streak').hidden=G.streak<2;$('streak').textContent=t(`Reeks ${G.streak}`,`Série ${G.streak}`);
   if(good)liveToast((j.tip!==c.tip?p2(j.tip).split('!')[0]+'!':isOpen?rnd([t('Goed open!','Bien ouvert !'),t('Vrij!','Libre !'),t('Top plek!','Super place !')]):rnd([t('Goed dicht!','Bien fermé !'),t('Sterk!','Costaud !'),t('Muur!','Le mur !')]))+(st.turn?' '+t('Snel omgeschakeld!','Bien réagi !'):''),'good');
   else if(j.res==='close')liveToast(t('Bijna goed!','Presque !'),'close');
@@ -3212,7 +3216,7 @@ function feedback(title,tip,kind,my){return new Promise(res=>{
   const sm=$('fbShow');sm.hidden=kind==='good'||!G.demo;sm.disabled=false;
 })}
 function finish(){
-  const r=G.pts/(Math.max(1,G.n)*3),n=r>=.7?3:r>=.45?2:r>=.2?1:0,key=starKey(setup.fmt,G.lv);if(n>store.get(key,0))store.set(key,n);
+  const r=G.pts/(Math.max(1,G.n)*3),n=r>=tune.stars_3?3:r>=tune.stars_2?2:r>=tune.stars_1?1:0,key=starKey(setup.fmt,G.lv);if(n>store.get(key,0))store.set(key,n);
   $('rTitle').textContent=G.us>G.them?t('Gewonnen!','Gagné !'):G.us===G.them?t('Gelijkspel!','Match nul !'):t('Verloren','Perdu');
   $('rScore').textContent=`${$('tHome').textContent} ${G.us} - ${G.them} ${t('GAST','ADV')}`;
   $('rStars').textContent=starText(n);$('rStars').setAttribute('aria-label',n+'/3');
@@ -3261,7 +3265,7 @@ const addUnique=(list,v)=>{if(!list.includes(v))list.push(v)};
 function recordMatch(starsWon){
   /* A coach trying out his own moments does not count for the child */
   if(G.lv===5&&G.opt&&!G.opt.id)return{challenges:[],cups:[]};
-  if(!G.n){G.n=ACTIONS;G.nOpen=G.nDicht=ACTIONS/2}
+  if(!G.n){G.n=tune.match_situations;G.nOpen=G.nDicht=tune.match_situations/2}
   const p=loadProgress(),slot=slotOf();
   p.matches++;p.good+=G.open+G.dicht;p.open+=G.open;p.dicht+=G.dicht;p.goals+=G.us;p.fast+=G.fast;p.streak=Math.max(p.streak,G.best);
   if(G.us>G.them)p.wins++;if(G.them===0)p.clean++;
@@ -3272,7 +3276,7 @@ function recordMatch(starsWon){
     const key='5-'+slot.id,q=Object.assign(blankPos(),p.byPos[key]);
     q.m++;if(G.us>G.them)q.w++;q.good+=G.open+G.dicht;q.goals+=G.us;if(G.them===0)q.clean++;
     if(G.lv===2&&starsWon===3)q.l3stars++;
-    if(G.lv===2&&tempo!=='slow'&&G.open===4&&G.dicht===4){q.l3perfect++;if(G.fast===ACTIONS)q.l3flash++}
+    if(G.lv===2&&tempo!=='slow'&&G.open===tune.match_situations/2&&G.dicht===tune.match_situations/2){q.l3perfect++;if(G.fast===tune.match_situations)q.l3flash++}
     p.byPos[key]=q;
   }
   if(G.lv===2&&G.us>G.them&&setup.fmt===8)p.m8l3++;
@@ -3301,7 +3305,7 @@ function recordMatch(starsWon){
     L.chain=Math.max(L.chain,G.best);if(X.myGoals>=3)L.hat++;if(win&&X.trailed)L.comeback++;if(diff>=3)L.big3++;if(diff>=5)L.big5++;
     if(G.n&&G.open+G.dicht===G.n){L.perfect++;if(tempo!=='slow')L.perfectFast++}
     if(tempo!=='slow'&&G.fast>=15)L.flash++;
-    if(X.half2n>=LIVE_N/2&&X.half2===X.half2n)L.half2++;
+    if(X.half2n>=tune.live_phases/2&&X.half2===X.half2n)L.half2++;
     L.run=G.us>=G.them?L.run+1:0;L.runBest=Math.max(L.runBest,L.run);
     if(win)addUnique(L.fmtWin,setup.fmt);
     if(setup.fmt===5){addUnique(L.pos,slot.id);if(win)addUnique(L.posWin,slot.id);const q=Object.assign({m:0,w:0,good:0,clean:0,goals:0,wins:0},L.byPos[slot.id]);q.m++;if(win)q.w++;q.good+=G.open+G.dicht;if(G.them===0)q.clean++;q.goals+=X.myGoals;L.byPos[slot.id]=q}

@@ -1,0 +1,41 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: (none: brought in as it was, see brief.md)
+// Date: 2026-12-02
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel (tune.js) writes them back here.
+// The values below are the ones the game had when it came in (tag baseline/find-the-space).
+window.CONFIG = {
+  // ---- How fast the child must decide (seconds; the bar runs from start to end over the match)
+  lv1_time_start: { value: 3, min: 1, max: 8, step: 0.1 },     // level 1 "Ouvrir ou fermer ?"
+  lv1_time_end: { value: 2.2, min: 1, max: 8, step: 0.1 },
+  lv2_time_start: { value: 4, min: 1, max: 8, step: 0.1 },     // level 2 "Choisis ta place"
+  lv2_time_end: { value: 3, min: 1, max: 8, step: 0.1 },
+  lv3_time_start: { value: 4, min: 1, max: 8, step: 0.1 },     // level 3 "Vrai match"
+  lv3_time_end: { value: 2.8, min: 1, max: 8, step: 0.1 },
+  live_time_start_ms: { value: 2500, min: 1000, max: 6000, step: 100 }, // live match, per phase (ms)
+  live_time_end_ms: { value: 1900, min: 1000, max: 6000, step: 100 },
+  slow_tempo: { value: 1.7, min: 1, max: 3, step: 0.1 },       // "Calme" speed: times the decision time
+  live_slow_tempo: { value: 1.5, min: 1, max: 3, step: 0.1 },  // same, in the live match
+
+  // ---- How close is "well placed" (pitch units, the pitch is 100 wide and 140 long)
+  good_radius_5: { value: 15, min: 5, max: 40, step: 1 },      // 5 a side: counts as good
+  close_radius_5: { value: 25, min: 5, max: 50, step: 1 },     // 5 a side: counts as close
+  good_radius_8: { value: 13, min: 5, max: 40, step: 1 },
+  close_radius_8: { value: 22, min: 5, max: 50, step: 1 },
+  good_radius_11: { value: 11, min: 5, max: 40, step: 1 },
+  close_radius_11: { value: 19, min: 5, max: 50, step: 1 },
+  hint_after_errors: { value: 2, min: 1, max: 10, step: 1 },   // wrong answers in a row before the yellow hint zone
+
+  // ---- Match length
+  match_situations: { value: 8, min: 4, max: 16, step: 2 },    // situations in levels 1-3 (half OUVRIR, half FERMER)
+  live_phases: { value: 30, min: 10, max: 60, step: 2 },       // phases in the live match (two halves)
+  theme_situations: { value: 6, min: 3, max: 12, step: 1 },    // situations in a practice theme
+
+  // ---- Stars at the end of a match (share of the points)
+  stars_3: { value: 0.7, min: 0, max: 1, step: 0.05 },
+  stars_2: { value: 0.45, min: 0, max: 1, step: 0.05 },
+  stars_1: { value: 0.2, min: 0, max: 1, step: 0.05 },
+
+  // ---- Movement
+  run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
+};
