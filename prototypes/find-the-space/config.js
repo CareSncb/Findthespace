@@ -50,6 +50,14 @@ window.CONFIG = {
   cam_min_w: { value: 62, min: 40, max: 100, step: 2 },        // narrowest view, pitch units across
   cam_min_h: { value: 66, min: 40, max: 140, step: 2 },        // shortest view, pitch units deep
 
+  // ---- Look (V2): colour grade and floodlights of the 3D view
+  look_exposure: { value: 0.78, min: 0.5, max: 1.2, step: 0.01 },  // was 0.74
+  look_saturation: { value: 1.25, min: 0.8, max: 1.6, step: 0.01 }, // was 1.14
+  look_contrast: { value: 0.38, min: 0, max: 0.8, step: 0.02 },     // was 0.22
+  look_ambient: { value: 0.46, min: 0.2, max: 1, step: 0.02 },       // sky light, was 0.66
+  look_key: { value: 1.1, min: 0.4, max: 1.6, step: 0.05 },        // main floodlight, was 0.86
+
   // ---- Movement
+  player_height: { value: 19.5, min: 14, max: 24, step: 0.5 }, // player size on the pitch, read at start (was 17)
   run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
 };
