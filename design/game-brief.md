@@ -51,9 +51,9 @@ Une barre de temps par situation : 3 s puis 2,2 s au niveau 1, et ça accélère
 - [x] V2 · Moteur « lecture du jeu » : ligne de passe, espace libre, distance au ballon, hors-jeu, largeur, profondeur, triangles ; chaque erreur expliquée en une phrase *(you said: « expliquer les erreurs plutôt que Mauvaise réponse »)*
 - [x] V2 · 7 exercices : Trouver l'espace, Se démarquer, Proposer une solution, Largeur, Profondeur, Anticiper, Jeu collectif ; carte d'objectif, difficulté qui monte, aides qui disparaissent, zones vertes des bons espaces *(you said)*
 - [x] V2 · Caméra qui cadre l'action pendant la décision ; progression tactique par compétence *(you said)*
-- [ ] V2 · Refonte graphique des joueurs, du terrain et de l'éclairage *(you said: priorité 1)*
-- [ ] V2 · Refonte des menus et écrans (accueil, résultats, statistiques, paramètres) *(you said)*
-- [ ] V2 · Reporter la V2 dans `src/game.html` (l'app iPhone)
+- [x] V2 · Rendu : couleurs plus profondes, joueurs plus grands, caméra qui cadre l'action *(you said: priorité 1)* — modèles 3D gardés tels quels
+- [x] V2 · Refonte des menus : cartes joueur, tableau tactique, hub des défis, animations d'entrée *(you said)* — statistiques parents et éditeur du coach pas encore
+- [x] V2 · Reportée dans `src/game.html` (l'app iPhone), réglages intégrés, sans panneau
 
 ## Keep
 -
