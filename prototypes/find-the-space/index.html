@@ -1,4 +1,8 @@
+<!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION · brought in from src/game.html, tag baseline/find-the-space -->
+<!-- The three lines below match what scripts/build-web.mjs adds for the iPhone app; strip them when copying back to src/game.html -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Find the Space</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -339,6 +343,8 @@ input[type=text]:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px #
 .level.theme.weak{background:linear-gradient(100deg,#f97316,#b44709)!important;box-shadow:0 6px 18px #f9731655!important}
 .level.coachs{background:linear-gradient(100deg,#2a6be2,#163d8a)!important;box-shadow:0 6px 18px #2a6be255!important}
 .level.theme strong,.level.coachs strong{font-size:23px}
+.level.drill{background:linear-gradient(100deg,#13836b,#0b3f5c)!important;box-shadow:0 6px 18px #13836b55,inset 0 1px 0 #ffffff40!important}
+.level.drill strong{font-size:23px}.level.drill .stars{color:var(--gold);letter-spacing:.05em}
 .lv-label{margin:8px 0 0;font-family:var(--display);font-size:20px;color:var(--gold);text-transform:uppercase}
 .coach-note{background:#2a6be2;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:8px}
 .ce-in{width:100%;min-height:44px;font:inherit;font-size:16px;background:#ffffff14;color:var(--chalk);border:1px solid #ffffff44;border-radius:9px;padding:8px 10px;resize:vertical}
@@ -1009,7 +1015,8 @@ const LEVELS=[
  {n:['Echte match','Vrai match'],s:['Tik zelf waar je gaat staan','Touche toi-même où te placer'],get time(){return[tune.lv3_time_start,tune.lv3_time_end]}},
  {n:['Live match','Match en direct'],s:['De match stopt nooit: loop waar je wilt','Le match ne s’arrête jamais : cours où tu veux'],time:[4.2,2.6],live:true},
  {n:['Thema','Thème'],s:['Eén idee oefenen','Travailler une idée'],time:[4.6,3.4],hidden:true,theme:true},
- {n:['Coach','Coach'],s:['Situaties van je coach','Situations de ton coach'],time:[4.8,3.6],hidden:true,coach:true}
+ {n:['Coach','Coach'],s:['Situaties van je coach','Situations de ton coach'],time:[4.8,3.6],hidden:true,coach:true},
+ {n:['Oefening','Exercice'],s:['Bewegen zonder bal','Se déplacer sans ballon'],time:[12,8],hidden:true,drill:true}
 ];
 const COACH_MAX=10;
 const THEMES=[
@@ -2056,6 +2063,7 @@ function drawGLOverlay(){
     c.beginPath();pts.forEach((p,i)=>{const o=proj(p.x,p.y);i?c.lineTo(o.x,o.y):c.moveTo(o.x,o.y)});c.closePath();
     c.globalAlpha=.2;c.fillStyle=view.hullColor;c.fill();c.globalAlpha=1;c.strokeStyle=view.hullColor;c.lineWidth=2.5;c.setLineDash([8,6]);c.stroke();c.setLineDash([]);
   }
+  drawTactics();
   if(view.rings)view.rings.forEach(r=>{const pulse=reduced?0:Math.sin(clock/170)*.7;groundEllipse(r.x,r.y,7.8+pulse,'rgba(255,255,255,.28)','#fff',2.4,[8,6])});
   if(view.ghost){
     const g=view.ghost,a=proj(me.x,me.y),b=proj(g.x,g.y);
@@ -2318,6 +2326,7 @@ function draw(){
     c.beginPath();pts.forEach((p,i)=>{const o=proj(p.x,p.y);i?c.lineTo(o.x,o.y):c.moveTo(o.x,o.y)});c.closePath();
     c.globalAlpha=.24;c.fillStyle=view.hullColor;c.fill();c.globalAlpha=1;c.strokeStyle=view.hullColor;c.lineWidth=2;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);
   }
+  drawTactics();
   /* Carrier and you */
   if(ball.owner){const a=ball.owner,sz=FORMATS[setup.fmt].size,pul=reduced?0:Math.sin(clock/150)*.9,col=a.team==='us'?kit.rgb:'90,150,255';
     groundEllipse(a.x,a.y,(9.4+pul)*sz,`rgba(${col},.32)`,'#ffffff',3);
@@ -2465,7 +2474,7 @@ function renderLevels(){
   {const st=dayStreak(loadProgress());if(st>=2){const ch=document.createElement('span');ch.className='day-chip';ch.textContent=t(`${st} dagen`,`${st} jours`);$('summary').appendChild(ch)}}
   const box=$('levels');box.innerHTML='';
   const themes=THEMES.filter(x=>x.k==='weak'?weakList().length>0:themePool(x.k).length>=2),cs=coachSeries();
-  const tabs=[['match',t('Matchen','Matchs')]];if(themes.length)tabs.push(['idea',t('Oefenen','Entraînement')]);if(cs.length)tabs.push(['coach',`${t('Coach','Coach')} (${cs.length})`]);
+  const tabs=[['match',t('Matchen','Matchs')],['drill',t('Oefeningen','Exercices')]];if(themes.length)tabs.push(['idea',t('Oefenen','Entraînement')]);if(cs.length)tabs.push(['coach',`${t('Coach','Coach')} (${cs.length})`]);
   if(!tabs.some(x=>x[0]===levelTab))levelTab='match';
   if(tabs.length>1){const seg=document.createElement('div');seg.className='seg lv-tabs';seg.setAttribute('role','tablist');tabs.forEach(([k,txt])=>{const b=document.createElement('button');b.id='tab-'+k;b.textContent=txt;b.setAttribute('role','tab');b.setAttribute('aria-pressed',k===levelTab);b.setAttribute('aria-selected',k===levelTab);b.onclick=()=>{levelTab=k;renderLevels()};seg.appendChild(b)});box.appendChild(seg)}
   if(limitReached()){box.innerHTML='';const d=document.createElement('div');d.className='limit-card';d.id='limitCard';const n=todaysMatches();d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=t('Klaar voor vandaag!','C’est fini pour aujourd’hui !');d.querySelector('span').textContent=t(`Je speelde ${n} ${n===1?'match':'matchen'}. Neem nu een echte bal en kom morgen terug.`,`Tu as joué ${n} match${n===1?'':'s'}. Prends un vrai ballon et reviens demain.`);box.appendChild(d);return}
@@ -2479,6 +2488,12 @@ function renderLevels(){
   });
   const label=txt=>{const h=document.createElement('p');h.className='section-label lv-label';h.textContent=txt;box.appendChild(h)};
   const extra=(cls,id,mark,title,sub,score,go)=>{const b=document.createElement('button');b.className='level '+cls;b.id=id;b.innerHTML='<span class="num"></span><span><strong></strong><small></small></span><span class="stars"></span>';b.querySelector('.num').textContent=mark;b.querySelector('strong').textContent=title;b.querySelector('small').textContent=sub;b.querySelector('.stars').textContent=score;b.onclick=go;box.appendChild(b)};
+  if(levelTab==='drill'){
+    label(t('Leer bewegen zonder bal','Apprends à te déplacer sans ballon'));
+    const tp=store.get(tacKey(),{});
+    DRILLS.forEach((d,i)=>{const st=store.get(drillKey(d.id),0),runs=(tp[d.id]&&tp[d.id].runs)||[],last=runs[runs.length-1];
+      extra('drill','drill-'+d.id,String(i+1),p2(d.n),p2(d.s)+(last?` · ${t('laatst','dernier')} ${last.g}/${last.n}`:''),starText(st),()=>startDrill(d))});
+  }
   if(levelTab==='idea'){label(t('Oefen één idee','Travaille une idée'));
     themes.forEach(x=>{const best=store.get(themeKey(x.k),0);extra(x.k==='weak'?'theme weak':'theme','theme-'+x.k,x.k==='weak'?'!':'★',p2(x.n),x.k==='weak'?t(`${weakList().length} situaties om te herhalen`,`${weakList().length} situations à revoir`):p2(x.s),best&&x.k!=='weak'?`${best}/${tune.theme_situations}`:'',()=>startMatch(4,{k:x.k}))})}
   if(levelTab==='coach'){label(t('Van je coach','De ton coach'));
@@ -2627,6 +2642,327 @@ function judge(c,a){
   if(d<=close)return{res:'close',spot:p,best:sol,tip:c.tip};
   let near=null,best=18;(c.taken||[]).forEach(x=>{const v=dist(p,x);if(v<best){best=v;near=x.tip}});c.decoys.forEach(x=>{const v=dist(p,x);if(v<best){best=v;near=x.tip}});
   return{res:'wrong',spot:p,best:sol,tip:near||(c.coach?c.tip:c.isOpen?['Zoek meer ruimte, ver van de bal.','Cherche plus d’espace, loin du ballon.']:['Kom terug. Sta tussen de bal en ons doel.','Reviens. Place-toi entre le ballon et notre but.'])};
+}
+/* ========== V2: reading the game ==========
+   One small engine that sees space the way a coach does. For any spot on the pitch it asks:
+   can the ball reach me (is a defender on the pass line), how much room do I have, am I at a
+   good distance from the ball, am I on top of a team-mate, am I offside, and, depending on the
+   exercise, do I give width, depth or a triangle. It scores the spot from 0 to 1, names the
+   biggest problem in words a child understands, and scores the whole pitch so the game can
+   paint the good spaces after each action. Coordinates: x 0-100, y 0 (their goal) to 140. */
+const smoothStep=(v,a,b)=>clamp((v-a)/(b-a),0,1);
+/** Distance from the nearest opponent to the pass line a->b, and who that opponent is. */
+function laneInfo(a,b,opps){
+  const ax=b.x-a.x,ay=b.y-a.y,L=ax*ax+ay*ay||1;let d=1e9,who=null;
+  opps.forEach(o=>{const u=clamp(((o.x-a.x)*ax+(o.y-a.y)*ay)/L,.08,.97),v=Math.hypot(o.x-(a.x+ax*u),o.y-(a.y+ay*u));if(v<d){d=v;who=o}});
+  return{d,who};
+}
+/** The offside line: the deepest outfield opponent (we attack towards y=0). */
+const lastLine=opps=>opps.reduce((m,o)=>o.gk?m:Math.min(m,o.y),140);
+/** Weights per way of reading the game: which qualities matter most in each exercise. */
+const READ_W={
+  space:{lane:.7,room:1.7,dist:.6,crowd:1,onside:1,ahead:.8},
+  unmark:{lane:1.8,room:1,dist:.7,crowd:1,onside:1,ahead:.9},
+  support:{lane:1.3,room:.8,dist:1.4,crowd:1,onside:1,ahead:.8},
+  width:{lane:1,room:.6,dist:.5,crowd:1,onside:1,width:1.7,ahead:.8},
+  depth:{lane:1,room:.6,dist:.3,crowd:.8,onside:1.6,depth:1.7},
+  anticip:{lane:1.3,room:.9,dist:1.2,crowd:1,onside:1,ahead:.8},
+  triangle:{lane:1.1,room:.7,dist:1,crowd:1,onside:1,tri:1.6,ahead:.6}
+};
+/** Scores one spot. ctx = {carrier, mates, opps, third, mode}; returns {score, terms, lane}. */
+function spotRead(p,ctx){
+  const {carrier,mates,opps,third}=ctx,w=READ_W[ctx.mode]||READ_W.support;
+  const lane=laneInfo(carrier,p,opps),dC=dist(p,carrier);
+  let room=99;opps.forEach(o=>{room=Math.min(room,dist(o,p))});
+  let mate=99;mates.forEach(m=>{if(m!==carrier&&m!==third)mate=Math.min(mate,dist(m,p))});
+  const terms={
+    lane:smoothStep(lane.d,tune.lane_cut,tune.lane_cut+8),
+    room:smoothStep(room,4,tune.free_room),
+    dist:Math.min(smoothStep(dC,7,16),1-smoothStep(dC,28,48)),
+    crowd:smoothStep(mate,5,11),
+    onside:p.y<lastLine(opps)-1.5&&p.y<carrier.y-2?0:1,
+    width:smoothStep(Math.abs(p.x-50),18,36),
+    depth:smoothStep(carrier.y-p.y,4,22),
+    ahead:smoothStep(carrier.y-p.y,-16,-2),
+    tri:1
+  };
+  if(third){
+    const l2=laneInfo(third,p,opps),d3=dist(third,p);
+    const v1={x:carrier.x-p.x,y:carrier.y-p.y},v2={x:third.x-p.x,y:third.y-p.y},cos=(v1.x*v2.x+v1.y*v2.y)/((Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y))||1);
+    terms.tri=Math.min(smoothStep(l2.d,tune.lane_cut-1,tune.lane_cut+4),smoothStep(d3,7,13),1-smoothStep(d3,36,50),1-smoothStep(Math.abs(cos),.86,.97));
+  }
+  let sum=0,lg=0;for(const k in w){sum+=w[k];lg+=w[k]*Math.log(Math.max(.03,terms[k]))}
+  return{score:Math.exp(lg/sum),terms,lane,dC};
+}
+/** The biggest problem of a spot, or the best quality of a good one, as a key into EXPL. */
+function diagnose(info,mode,good){
+  if(good)return'good_'+mode;
+  const w=READ_W[mode]||READ_W.support;let worst=null,wv=0;
+  for(const k in w){const v=w[k]*Math.log(Math.max(.03,info.terms[k]));if(info.terms[k]<.7&&v<wv){wv=v;worst=k}}
+  if(!worst)return'almost';
+  return{lane:'hidden',room:'marked',dist:info.dC<13?'tooClose':'tooFar',crowd:'crowd',onside:'offside',width:'noWidth',depth:'noDepth',tri:'noTriangle',ahead:'tooDeep'}[worst];
+}
+/** Scores the whole pitch on a grid: the best spot and every cell, for the green zones. */
+function readPitch(ctx){
+  let best=0,bp={x:50,y:70};const cells=[];
+  for(let x=6;x<=94;x+=2.5)for(let y=10;y<=130;y+=2.5){const s=spotRead({x,y},ctx).score;cells.push({x,y,s});if(s>best){best=s;bp={x,y}}}
+  return{best,bp,cells};
+}
+/* What the game says, short enough to read in one breath. [Flemish, French] */
+const EXPL={
+  hidden:['Opgelet! De verdediger kan de pass onderscheppen. Schuif opzij, zodat je maat je ziet.','Attention ! Le défenseur peut couper la passe. Décale-toi sur le côté pour que ton coéquipier te voie.'],
+  marked:['Er staat een tegenstander vlak bij jou. Loop weg van hem: dan heb je tijd met de bal.','Un adversaire est collé à toi. Éloigne-toi de lui : tu auras du temps avec le ballon.'],
+  tooClose:['Te dicht bij de bal: één tegenstander houdt jullie allebei tegen. Maak wat afstand.','Trop près du ballon : un seul adversaire vous bloque tous les deux. Écarte-toi un peu.'],
+  tooFar:['Te ver: die lange pass is makkelijk te onderscheppen. Kom wat dichter.','Trop loin : une passe aussi longue est facile à couper. Rapproche-toi.'],
+  crowd:['Daar staat al een maat. Twee spelers op één plek is één oplossing minder.','Un coéquipier est déjà là. Deux joueurs au même endroit, c’est une solution en moins.'],
+  offside:['Buitenspel! Je staat achter de laatste verdediger. Blijf op zijn lijn en vertrek op tijd.','Hors-jeu ! Tu es derrière le dernier défenseur. Reste à sa hauteur et pars au bon moment.'],
+  noWidth:['Te veel in het midden. Ga naar de zijlijn: zo wordt het veld breed.','Trop au milieu. Va près de la ligne de côté : le terrain devient large.'],
+  noDepth:['Niet ver genoeg naar voor. Loop diep, in de rug van de verdedigers.','Pas assez en avant. Fais un appel vers leur but, dans le dos des défenseurs.'],
+  noTriangle:['Geen driehoek: sta niet op één lijn met je maats en niet achter een tegenstander.','Pas de triangle : ne te mets pas sur la même ligne que tes équipiers, ni derrière un adversaire.'],
+  riskyLane:['De pass kwam er net door: een verdediger stond vlakbij. Schuif nog wat op, dan ben je echt vrij.','La passe est passée de justesse : un défenseur était tout près. Décale-toi encore un peu pour être vraiment libre.'],
+  tooDeep:['Te ver achter de bal. Kom naast of voor de bal: zo help je de aanval.','Trop loin derrière le ballon. Mets-toi à côté ou devant lui : tu aides l’attaque.'],
+  almost:['Bijna! Een klein stapje naar de groene zone en het is perfect.','Presque ! Un petit pas vers la zone verte et c’est parfait.'],
+  late:['Te laat! Kijk eerst waar de ruimte is, en ga er dan meteen naartoe.','Trop tard ! Regarde d’abord où est l’espace, puis vas-y tout de suite.'],
+  good_space:['Super! Je vond vrije ruimte, ver van de tegenstanders.','Excellent ! Tu as trouvé un espace libre, loin des adversaires.'],
+  good_unmark:['Knap! Je kwam uit de schaduw van de verdediger: je maat kan je nu aanspelen.','Bravo ! Tu es sorti de l’ombre du défenseur : ton coéquipier peut te passer le ballon.'],
+  good_support:['Excellent! Je biedt je maat een oplossing: vrij, dichtbij en goed zichtbaar.','Excellent ! Tu proposes une solution à ton coéquipier : libre, proche et bien visible.'],
+  good_width:['Mooi breed! De verdediging moet zich uitrekken en in het midden komt ruimte.','Bien écarté ! La défense doit s’étirer et de l’espace s’ouvre au milieu.'],
+  good_depth:['Schone diepe loopactie! Je bedreigt de rug van de verdediging, zonder buitenspel.','Superbe appel ! Tu menaces le dos de la défense, sans être hors-jeu.'],
+  good_anticip:['Goed gezien! Je stond al klaar voor de bal aankwam.','Bien vu ! Tu étais déjà placé avant que le ballon arrive.'],
+  good_triangle:['Perfect! Jullie vormen een driehoek: twee passmogelijkheden tegelijk.','Parfait ! Vous formez un triangle : deux solutions de passe en même temps.']
+};
+/* What to work on after an exercise, from the most frequent mistake. */
+const WORK_ON={
+  hidden:['Oefen: kom uit de schaduw van de verdedigers.','À retravailler : sortir de l’ombre des défenseurs.'],
+  marked:['Oefen: zoek ruimte, weg van je tegenstander.','À retravailler : chercher l’espace, loin de ton adversaire.'],
+  tooClose:['Oefen: hou afstand van de bal.','À retravailler : garder de la distance avec le ballon.'],
+  tooFar:['Oefen: blijf dicht genoeg om de bal te krijgen.','À retravailler : rester assez près pour recevoir le ballon.'],
+  crowd:['Oefen: sta niet op dezelfde plek als een maat.','À retravailler : ne pas se mettre au même endroit qu’un équipier.'],
+  offside:['Oefen: blijf op de lijn van de laatste verdediger.','À retravailler : rester à hauteur du dernier défenseur.'],
+  noWidth:['Oefen: maak het veld breed.','À retravailler : rendre le terrain large.'],
+  noDepth:['Oefen: loop diep, naar hun doel.','À retravailler : faire des appels vers leur but.'],
+  noTriangle:['Oefen: vorm driehoeken met je maats.','À retravailler : former des triangles avec tes équipiers.'],
+  late:['Oefen: kijk eerst, beslis dan snel.','À retravailler : regarder d’abord, puis décider vite.'],
+  riskyLane:['Oefen: ga helemaal uit de passlijn van de verdedigers.','À retravailler : sortir complètement de la ligne de passe des défenseurs.'],
+  tooDeep:['Oefen: sta naast of voor de bal.','À retravailler : se placer à côté ou devant le ballon.'],
+  almost:['Bijna perfect: kijk goed naar de groene zones.','Presque parfait : regarde bien les zones vertes.']
+};
+/* Small pitch drawings for each exercise's goal card. */
+function drillPic(parts){
+  const el=parts.map(([k,a,b,c,d])=>k==='us'?`<circle cx="${a}" cy="${b}" r="10" fill="#e0212f" stroke="#fff" stroke-width="3"/>`
+    :k==='me'?`<circle cx="${a}" cy="${b}" r="11" fill="#ffe34d" stroke="#141822" stroke-width="3"/>`
+    :k==='them'?`<circle cx="${a}" cy="${b}" r="10" fill="#2a6be2" stroke="#fff" stroke-width="3"/>`
+    :k==='ball'?`<circle cx="${a}" cy="${b}" r="5" fill="#fff" stroke="#111" stroke-width="2"/>`
+    :k==='zone'?`<ellipse cx="${a}" cy="${b}" rx="${c}" ry="${d}" fill="#74e08a55" stroke="#74e08a" stroke-width="3" stroke-dasharray="7 5"/>`
+    :k==='shadow'?`<path d="${a}" fill="#ff5a5a33" stroke="#ff8d7d" stroke-width="2" stroke-dasharray="5 4"/>`
+    :`<path d="M${a} ${b} ${c} ${d}" stroke="${k==='bad'?'#ff8d7d':'#ffe34d'}" stroke-width="4" stroke-dasharray="9 6" fill="none"/>`).join('');
+  return `<svg viewBox="0 0 250 150"><rect width="250" height="150" fill="#2a8d4f"/><path d="M0 75H250" stroke="#ffffff55"/><circle cx="125" cy="75" r="18" fill="none" stroke="#ffffff55"/>${el}</svg>`;
+}
+/* The seven exercises. mode picks the weights in READ_W; ask is the prompt while choosing. */
+const DRILLS=[
+ {id:'space',mode:'space',n:['De vrije ruimte','Trouver l’espace'],s:['Ga waar niemand staat','Va là où il n’y a personne'],
+  goal:['Zoek een plek ver van de tegenstanders. Daar heb je tijd als de bal komt.','Trouve une place loin des adversaires. Là, tu auras du temps quand le ballon arrive.'],
+  ask:['Tik op een vrije plek!','Touche un espace libre !'],
+  pic:[['zone',190,45,40,25],['us',125,115],['ball',137,108],['them',80,60],['them',150,70],['me',60,110],['arrow',72,100,175,52]]},
+ {id:'unmark',mode:'unmark',n:['Uit de schaduw','Se démarquer'],s:['Sta niet achter een tegenstander','Ne reste pas caché derrière un adversaire'],
+  goal:['De rode zones zijn de schaduw van de verdedigers: daar kan de bal niet bij jou. Stap eruit!','Les zones rouges sont l’ombre des défenseurs : le ballon ne peut pas t’arriver là. Sors-en !'],
+  ask:['Kom uit de schaduw!','Sors de l’ombre !'],
+  pic:[['shadow','M118 70 L105 20 L150 20 L132 70Z'],['us',125,125],['ball',137,118],['them',125,72],['me',127,35],['arrow',127,35,185,50],['zone',190,55,28,18]]},
+ {id:'support',mode:'support',n:['Een oplossing bieden','Proposer une solution'],s:['Help je maat met de bal','Aide ton coéquipier qui a le ballon'],
+  goal:['Je maat met de bal zoekt iemand. Sta vrij, niet te ver en niet te dicht, zodat hij je ziet.','Ton coéquipier avec le ballon cherche quelqu’un. Sois libre, pas trop loin ni trop près, pour qu’il te voie.'],
+  ask:['Waar help je je maat?','Où aides-tu ton coéquipier ?'],
+  pic:[['us',100,95],['ball',112,90],['them',110,62],['zone',165,80,30,20],['me',70,40],['arrow',80,48,160,78],['arrow',112,90,160,82]]},
+ {id:'width',mode:'width',n:['Breedte maken','Créer de la largeur'],s:['Gebruik de zijkant','Occupe les côtés'],
+  goal:['Ga naar de zijlijn. Zo moet de verdediging zich uitrekken en komt er ruimte in het midden.','Va près de la ligne de côté. La défense doit s’étirer et de l’espace s’ouvre au milieu.'],
+  ask:['Maak het veld breed!','Rends le terrain large !'],
+  pic:[['us',125,100],['ball',137,95],['them',110,60],['them',145,60],['me',150,90],['arrow',158,88,225,60],['zone',225,60,18,40]]},
+ {id:'depth',mode:'depth',n:['Diepte maken','Créer de la profondeur'],s:['Loop naar hun doel','Fais un appel vers l’avant'],
+  goal:['Loop in de rug van de verdedigers, naar hun doel. Maar niet voorbij de laatste verdediger: buitenspel!','Fais un appel dans le dos des défenseurs, vers leur but. Mais pas derrière le dernier défenseur : hors-jeu !'],
+  ask:['Loop diep, zonder buitenspel!','Fais un appel, sans hors-jeu !'],
+  pic:[['us',110,120],['ball',122,114],['them',90,62],['them',160,62],['me',170,95],['arrow',170,95,140,45],['zone',135,45,30,14],['bad',0,62,250,62]]},
+ {id:'anticip',mode:'anticip',n:['Vooruitdenken','Anticiper'],s:['Denk één pass vooruit','Pense une passe à l’avance'],
+  goal:['De bal gaat naar je maat. Kies nu al de plek waar JIJ de volgende pass krijgt.','Le ballon va vers ton coéquipier. Choisis déjà la place où TU recevras la passe suivante.'],
+  ask:['De bal komt eraan: waar sta jij?','Le ballon arrive : où te places-tu ?'],
+  pic:[['us',70,115],['ball',82,110],['us',160,90],['arrow',82,110,152,92],['them',150,55],['zone',200,55,26,18],['me',100,60]]},
+ {id:'triangle',mode:'triangle',n:['Driehoeken','Jeu collectif'],s:['Vorm een driehoek met je maats','Forme un triangle avec tes équipiers'],
+  goal:['Met de bal en de maat met de ring vorm jij een driehoek: twee passmogelijkheden tegelijk.','Avec le ballon et l’équipier entouré, forme un triangle : deux solutions de passe en même temps.'],
+  ask:['Maak een driehoek!','Forme un triangle !'],
+  pic:[['us',80,115],['ball',92,110],['us',175,105],['zone',130,55,24,16],['me',128,110],['arrow',92,110,130,58],['arrow',175,105,132,60],['them',128,92]]}
+];
+const drillKey=id=>`fts-drill-${setup.name.toLowerCase()}-${setup.fmt}-${id}`;
+const tacKey=()=>'fts-tactics-'+setup.name.toLowerCase();
+/** Builds one exercise moment: positions for everyone, where the child starts, and the read of the pitch. */
+function drillScene(dr,k){
+  const f=FORMATS[setup.fmt],lvl=k<2?0:k<4?1:2,meIdx=us.indexOf(me);
+  for(let tries=0;tries<8;tries++){
+    const bx=dr.mode==='width'?38+Math.random()*24:22+Math.random()*56;
+    let by=dr.mode==='depth'?56+Math.random()*16:68+Math.random()*24;if(f.players===5)by-=4;
+    const loose=o=>({x:clamp(o.x+wob(5),6,94),y:clamp(o.y+wob(5),12,128)});
+    const U_=shape(f.slots,true,true,bx,by),T_=shape(f.slots,false,false,bx,by);
+    const pos={us:U_.map((o,i)=>i?loose(o):{...o}),them:T_.map((o,i)=>i?loose(o):{...o})};
+    /* Harder moments: the defenders squeeze towards the ball */
+    pos.them.forEach((o,i)=>{if(!i)return;const q=.06+lvl*.09;o.x+=(bx-o.x)*q;o.y+=(by-o.y)*q*.5});
+    let ci=-1,cd=1e9;pos.us.forEach((o,i)=>{if(!i||i===meIdx)return;const d=Math.hypot(o.x-bx,o.y-by);if(d<cd){cd=d;ci=i}});
+    pos.us[ci]={x:bx,y:by};
+    {let pi=-1,pd=1e9;pos.them.forEach((o,i)=>{if(!i)return;const d=Math.hypot(o.x-bx,o.y-by);if(d<pd){pd=d;pi=i}});pos.them[pi]={x:clamp(bx+wob(3),6,94),y:by-7-Math.random()*3}}
+    /* The extra team-mate: the next carrier (anticipation) or the third corner (triangle) */
+    let xi=null;
+    if(dr.mode==='anticip'||dr.mode==='triangle'){
+      const opp=pos.them.map((o,i)=>({...o,gk:!i}));
+      const cand=pos.us.map((o,i)=>({o,i})).filter(({o,i})=>i&&i!==meIdx&&i!==ci&&Math.hypot(o.x-bx,o.y-by)>14&&Math.hypot(o.x-bx,o.y-by)<34&&laneInfo(pos.us[ci],o,opp).d>6);
+      if(!cand.length)continue;xi=rnd(cand).i;
+    }
+    /* Keep everyone apart */
+    const fixed=new Set([0,ci,meIdx,xi]);const all=[...pos.us.map((o,i)=>({o,f:fixed.has(i)})),...pos.them.map((o,i)=>({o,f:!i}))];
+    for(let it=0;it<8;it++)all.forEach(e=>{if(e.f)return;all.forEach(q=>{if(q===e)return;const dx=e.o.x-q.o.x,dy=e.o.y-q.o.y,dd=Math.hypot(dx,dy);if(dd<9&&dd>0){e.o.x=clamp(e.o.x+dx/dd*(9-dd)*.5,6,94);e.o.y=clamp(e.o.y+dy/dd*(9-dd)*.5,12,128)}})});
+    const opps=pos.them.map((o,i)=>({x:o.x,y:o.y,gk:!i}));
+    const from=dr.mode==='anticip'?pos.us[xi]:pos.us[ci];
+    /* The child starts in a typical wrong place for this exercise */
+    const sgn=bx<50?1:-1;let start;
+    if(dr.mode==='width')start={x:bx+sgn*7,y:by-13};
+    else if(dr.mode==='depth')start={x:clamp(bx+sgn*16,8,92),y:by+4};
+    else if(dr.mode==='anticip')start={x:clamp(pos.us[ci].x+wob(5),8,92),y:pos.us[ci].y-9};
+    else if(dr.mode==='triangle'){const a=pos.us[ci],b=pos.us[xi];start={x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+    else{const cands=opps.filter(o=>!o.gk&&dist(o,from)>10&&dist(o,from)<34);const d=cands.length?rnd(cands):opps[1];const ux=(d.x-from.x)/(dist(d,from)||1),uy=(d.y-from.y)/(dist(d,from)||1);start={x:d.x+ux*6,y:d.y+uy*6}}
+    start={x:clamp(start.x,6,94),y:clamp(start.y,12,128)};
+    /* Team-mates make room around the child's start */
+    pos.us.forEach((o,i)=>{if(!i||i===ci||i===meIdx||i===xi)return;const d=dist(o,start);if(d<11){const v=d||1;o.x=clamp(start.x+(o.x-start.x)/v*11,6,94);o.y=clamp(start.y+(o.y-start.y)/v*11,12,128)}});
+    const ctx={carrier:from,mates:pos.us.filter((_,i)=>i!==meIdx),opps,third:dr.mode==='triangle'?pos.us[xi]:null,mode:dr.mode};
+    const read=readPitch(ctx);
+    if(spotRead(start,ctx).score/read.best>.55&&tries<7)continue;
+    return{pos,ci,xi,meIdx,ctx,read,start,lvl};
+  }
+  return null;
+}
+/** Plays one exercise from its goal card to its result screen. */
+async function startDrill(dr){
+  if(limitReached()&&!coachBack){restoreSetup();show('setup');goStep(4);return}
+  await drillIntro(dr);
+  const my=++token;tweens.forEach(x=>x.res());tweens=[];
+  try{speechSynthesis.cancel()}catch(e){}
+  GL.mode='match';buildTeams();
+  /* Exercises are about moving without the ball: a keeper plays them as a midfielder */
+  if(me&&me.gk){me.me=false;me=us.find(a=>a.slot.role==='CM')||us.find(a=>a.slot.role==='ST')||us[1];me.me=true}
+  clearScene();bg=null;GL.showHero=false;if(GL.on){GL_syncTeams();GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
+  G={lv:6,drill:dr,us:0,them:0,i:0,n:tune.drill_situations,nOpen:tune.drill_situations,nDicht:0,pts:0,open:0,dicht:0,fast:0,streak:0,best:0,rtSum:0,rtN:0,miss:[],missDetail:[],log:[],list:[],opt:dr,diag:{}};
+  $('coachNote').hidden=true;G.pace=1;G.badRun=0;$('liveToast').hidden=true;$('streak').hidden=true;
+  $('tHome').textContent=(setup.club||t('THUIS','NOUS')).toUpperCase();
+  audio();startAmbience();updateScore();setBar(1);setDock('');show('play');
+  $('chip').textContent=`${setup.name} · ${p2(dr.n)}`;
+  banner(p2(dr.n));roar(1.2,.06);sfx.whistle();
+  await wait(1100);if(my!==token)return;hideBanner();
+  for(G.i=0;G.i<G.n;G.i++){await playDrill(dr,G.i,my);if(my!==token)return}
+  if(my===token)finishDrill();
+}
+function drillIntro(dr){
+  return new Promise(res=>{
+    $('introTitle').textContent=p2(dr.n);$('introText').textContent=p2(dr.goal);$('introPic').innerHTML=drillPic(dr.pic);
+    $('introDots').innerHTML='';$('introGo').textContent=t('Speel!','Jouer !');
+    speak(p2(dr.n)+'. '+p2(dr.goal));
+    $('introGo').onclick=()=>{$('intro').hidden=true;res()};$('intro').hidden=false;
+  });
+}
+async function playDrill(dr,k,my){
+  view={};setDock('');hideBanner();possShown=null;$('poss').hidden=true;
+  const sc=drillScene(dr,k);if(!sc){G.n--;G.nOpen--;return}
+  G.scene=sc;
+  sc.pos.us.forEach((o,i)=>{if(us[i]!==me)runTo(us[i],o.x,o.y,420,1100)});
+  sc.pos.them.forEach((o,i)=>runTo(them[i],o.x,o.y,420,1100));
+  runTo(me,sc.start.x,sc.start.y,420,1100);
+  const carrier=us[sc.ci],next=sc.xi!=null&&dr.mode==='anticip'?us[sc.xi]:null;
+  ball.owner=null;ball.from={x:ball.x,y:ball.y};ball.to={x:sc.pos.us[sc.ci].x,y:sc.pos.us[sc.ci].y};ball.h=1;
+  await tween(ball,{x:ball.to.x,y:ball.to.y},950,'out');ball.from=ball.to=null;ball.z=0;if(my!==token)return;
+  await wait(GL.on?220:0);if(my!==token)return;
+  ball.owner=carrier;
+  if(dr.mode==='triangle')view.mate=us[sc.xi];
+  if(next)view.pass={a:carrier,b:next};
+  /* Help that fades as the child gets better: the defenders' shadows, only at first */
+  if(sc.lvl===0&&(dr.mode==='unmark'||dr.mode==='support'||dr.mode==='space'))view.shadows={from:carrier};
+  setDock(p2(dr.ask));
+  const total=(sc.lvl===0?tune.drill_time_easy:sc.lvl===1?(tune.drill_time_easy+tune.drill_time_hard)/2:tune.drill_time_hard)*(tempo==='slow'?tune.slow_tempo:1)*1000;
+  setBar(1);
+  if(next)(async()=>{await wait(1000);if(my!==token||!deciding)return;await kick(next.x,next.y,1500,1.3);if(my!==token)return;ball.owner=next;setAct(next,'trap',300)})();
+  const t0=clock;
+  const answer=await new Promise(res=>{deciding={t0,total,res,c:{ideal:sc.read.bp,isOpen:true}}});
+  deciding=null;if(my!==token)return;
+  const ms=clock-t0;setBar(0);$('prompt').hidden=true;view.shadows=null;
+  let res,spot=null,info=null;
+  if(answer.kind==='late')res='late';
+  else{spot={x:answer.x,y:answer.y};info=spotRead(spot,sc.ctx);const r=info.score/sc.read.best;res=r>=tune.drill_good?'good':r>=tune.drill_close?'close':'wrong'}
+  if(spot){view.marker=spot;await tween(me,{x:spot.x,y:spot.y},runDur(me,spot.x,spot.y,300,1250),'run');if(my!==token)return;view.marker=null}
+  if(next&&ball.owner!==next){await kick(next.x,next.y,700,1.3);if(my!==token)return;ball.owner=next;setAct(next,'trap',300)}
+  const from=next||carrier,lane=laneInfo(from,me,them);
+  view.pass=null;
+  view.space={cells:sc.read.cells.filter(c=>c.s>=sc.read.best*tune.drill_good),best:sc.read.bp,show:res!=='good'};
+  view.lane={a:from,b:me,ok:lane.d>=tune.lane_cut,risky:res!=='good'&&lane.d<tune.lane_cut+5,who:lane.d<tune.lane_cut?lane.who:null};
+  let key=res==='late'?'late':diagnose(info,dr.mode,res==='good');
+  /* Almost good and the pass gets through: say it was risky, not that it was cut */
+  if(res==='close'&&key==='hidden')key='riskyLane';
+  G.diag[key]=(G.diag[key]||0)+1;
+  G.log.push(res==='good'?'good':res==='close'?'close':'bad');
+  if(res!=='late'){G.rtSum+=ms;G.rtN++}
+  let title,kind;
+  if(res==='good'){
+    kind='good';G.pts+=3;G.open++;G.us++;G.streak++;G.best=Math.max(G.best,G.streak);updateScore();
+    await scenePass(me,my);if(my!==token)return;setAct(me,'cheer',900);turfBurst(me.x,me.y,8);roar(1,.08);
+    title=rnd([t('Super!','Excellent !'),t('Knap!','Bravo !'),t(`Sterk, ${setup.name}!`,`Bien joué, ${setup.name} !`)]);
+  }else if(res==='close'){
+    kind='close';G.pts+=1;G.streak=0;
+    await scenePass(me,my);if(my!==token)return;
+    title=t('Bijna!','Presque !');
+  }else{
+    kind='bad';G.them++;G.streak=0;updateScore();
+    if(res!=='late'&&view.lane.who){const o=view.lane.who,mid={x:(from.x+me.x)/2,y:(from.y+me.y)/2};tween(o,{x:mid.x,y:mid.y},430);setAct(o,'tackle',420);await kick(mid.x,mid.y,430,1.2);if(my!==token)return;ball.owner=o;sfx.bad()}
+    else sfx.bad();
+    title=res==='late'?t('Te laat!','Trop tard !'):t('Nog niet…','Pas encore…');
+  }
+  $('streak').hidden=G.streak<2;$('streak').textContent=t(`Reeks ${G.streak}`,`Série ${G.streak}`);
+  view.space.show=true;
+  await feedback(title,p2(EXPL[key])+(res==='good'?'':' '+t('Groen = de goede ruimtes.','En vert : les bons espaces.')),kind,my);
+  view={};
+}
+function finishDrill(){
+  const dr=G.drill,n=Math.max(1,G.n),good=G.open,r=G.pts/(n*3),stars=r>=tune.stars_3?3:r>=tune.stars_2?2:r>=tune.stars_1?1:0;
+  const key=drillKey(dr.id);if(stars>store.get(key,0))store.set(key,stars);
+  /* Tactical progress: every run of every exercise, with what went wrong */
+  const tp=store.get(tacKey(),{}),e=tp[dr.id]||{runs:[]};const bad={};for(const k in G.diag)if(!k.startsWith('good'))bad[k]=G.diag[k];
+  e.runs.push({d:todayKey(),g:good,n,bad});e.runs=e.runs.slice(-30);tp[dr.id]=e;store.set(tacKey(),tp);
+  document.querySelector('#result .tally').hidden=true;
+  $('rTitle').textContent=stars>=2?t('Oefening gelukt!','Exercice réussi !'):t('Blijf oefenen!','Continue, tu progresses !');
+  $('rScore').textContent=`${good}/${n} ${t('goede plaatsen','bons placements')}`;
+  $('rStars').textContent=starText(stars);$('rStars').setAttribute('aria-label',stars+'/3');
+  const rep_=$('rReport');rep_.innerHTML=G.log.map(k=>`<i class="${k==='bad'?'':k}"></i>`).join('');rep_.setAttribute('aria-label',`${good}/${n}`);
+  let worst=null,wn=0;for(const k in bad)if(bad[k]>wn){wn=bad[k];worst=k}
+  $('rTip').textContent=worst?p2(WORK_ON[worst]):t(`Alles goed, ${setup.name}! Jij leest het spel als een prof.`,`Tout bon, ${setup.name} ! Tu lis le jeu comme un pro.`);
+  const prev=e.runs.length>1?e.runs[e.runs.length-2]:null;
+  $('rNudge').hidden=!prev;if(prev)$('rNudge').textContent=good>prev.g?t(`Beter dan vorige keer (${prev.g}/${prev.n})!`,`Mieux que la dernière fois (${prev.g}/${prev.n}) !`):good===prev.g?t(`Net als vorige keer (${prev.g}/${prev.n}).`,`Comme la dernière fois (${prev.g}/${prev.n}).`):t(`Vorige keer: ${prev.g}/${prev.n}. Probeer opnieuw!`,`La dernière fois : ${prev.g}/${prev.n}. Réessaie !`);
+  const lb=$('rLessons');lb.hidden=false;lb.innerHTML='<b></b><ul><li></li></ul>';lb.querySelector('b').textContent=t('Dit onthoud ik','Ce que je retiens');lb.querySelector('li').textContent=p2(dr.goal);
+  $('rRating').hidden=true;$('rSkills').hidden=true;$('rNew').innerHTML='';$('rNext').innerHTML='';
+  {const sb=$('rShare'),txt=t(`Find the Space · oefening “${p2(dr.n)}”: ${setup.name} heeft ${good}/${n} goede plaatsen.`,`Find the Space · exercice « ${p2(dr.n)} » : ${setup.name} a ${good}/${n} bons placements.`);sb.hidden=false;sb.textContent=t('Deel mijn resultaat','Partager mon résultat');sb.onclick=()=>shareText(txt,sb)}
+  $('rAgain').textContent=t('Nog eens','Recommencer');$('rMenu').textContent=t('Andere oefening','Autre exercice');
+  if(GL.on){GL.hero=me||us[us.length-1];if(stars>=2){setAct(GL.hero,'cheer',60000);GL.jump=.8}else setAct(GL.hero,'despair',3000)}
+  sfx.whistle();show('result');if(stars===3)celebrate();
+}
+/** Tactical overlays: good spaces, defenders' shadows, the pass line, the next pass, the third man. */
+function drawTactics(){
+  const c=ctx;
+  if(view.shadows){const a=view.shadows.from;them.forEach(o=>{if(o.gk||o===ball.owner)return;const d=dist(o,a);if(d<6||d>42)return;
+    const ux=(o.x-a.x)/d,uy=(o.y-a.y)/d,nx=-uy,ny=ux,L=26,w0=2.4,w1=2.4+L*.3,pts=[[o.x+nx*w0,o.y+ny*w0],[o.x+ux*L+nx*w1,o.y+uy*L+ny*w1],[o.x+ux*L-nx*w1,o.y+uy*L-ny*w1],[o.x-nx*w0,o.y-ny*w0]].map(([x,y])=>proj(clamp(x,3,97),clamp(y,3,137)));
+    const g=c.createLinearGradient(pts[0].x,pts[0].y,(pts[1].x+pts[2].x)/2,(pts[1].y+pts[2].y)/2);g.addColorStop(0,'rgba(255,70,70,.55)');g.addColorStop(1,'rgba(255,70,70,.04)');
+    c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=g;c.fill();
+    c.strokeStyle='rgba(255,141,125,.75)';c.lineWidth=1.6;c.setLineDash([6,5]);c.beginPath();c.moveTo(pts[0].x,pts[0].y);c.lineTo(pts[1].x,pts[1].y);c.moveTo(pts[3].x,pts[3].y);c.lineTo(pts[2].x,pts[2].y);c.stroke();c.setLineDash([])})}
+  if(view.space&&view.space.show){
+    /* One path of soft overlapping blobs, filled once: a smooth zone, not a staircase */
+    const pulse=reduced?1:.8+Math.sin(clock/260)*.2;c.save();c.globalCompositeOperation='screen';c.fillStyle=`rgba(120,255,160,${.55*pulse})`;c.beginPath();
+    view.space.cells.forEach(q=>{const o=proj(q.x,q.y),R=2.1*U*o.s;c.moveTo(o.x+R,o.y);c.ellipse(o.x,o.y,R,R*.62,0,0,7)});c.fill();c.restore();
+    const b=view.space.best,o=proj(b.x,b.y);groundEllipse(b.x,b.y,6.5,'rgba(116,224,138,.5)','#d6ffe0',3);
+    const fs=Math.max(15,4.4*U*o.s);c.font=`${fs}px "Barlow Condensed","Arial Black",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#0b0f18';const lab=t('BESTE PLEK','IDÉAL');const lx=clamp(o.x,40,W-40);c.strokeText(lab,lx,o.y-fs*1.3);c.fillStyle='#d6ffe0';c.fillText(lab,lx,o.y-fs*1.3)}
+  const arrow=(A,B,col,dash)=>{const an=Math.atan2(B.y-A.y,B.x-A.x),bx=B.x-Math.cos(an)*10,by=B.y-Math.sin(an)*10;c.lineCap='round';c.strokeStyle='#0b0f18cc';c.lineWidth=7;c.beginPath();c.moveTo(A.x,A.y);c.lineTo(bx,by);c.stroke();c.strokeStyle=col;c.lineWidth=4;if(dash){c.setLineDash([11,8]);c.lineDashOffset=reduced?0:-clock/30}c.beginPath();c.moveTo(A.x,A.y);c.lineTo(bx,by);c.stroke();c.setLineDash([]);c.lineDashOffset=0;c.fillStyle=col;c.beginPath();c.moveTo(B.x,B.y);c.lineTo(B.x-Math.cos(an-.5)*16,B.y-Math.sin(an-.5)*16);c.lineTo(B.x-Math.cos(an+.5)*16,B.y-Math.sin(an+.5)*16);c.closePath();c.fill()};
+  if(view.pass){const A=proj(view.pass.a.x,view.pass.a.y),B=proj(view.pass.b.x,view.pass.b.y);arrow(A,B,'#ffffff',true)}
+  if(view.mate){const m=view.mate,pul=reduced?0:Math.sin(clock/170)*.8,o=proj(m.x,m.y);groundEllipse(m.x,m.y,8.5+pul,'rgba(127,231,234,.22)','#7fe7ea',3);const fs=15;c.font=`${fs}px "Barlow Condensed","Arial Black",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#0b0f18';const lab=t('MAAT','ÉQUIPIER');c.strokeText(lab,o.x,o.y+22);c.fillStyle='#bff7f8';c.fillText(lab,o.x,o.y+22)}
+  if(view.lane){const l=view.lane,A=proj(l.a.x,l.a.y),B=proj(l.b.x,l.b.y);
+    if(l.ok)arrow(A,B,l.risky?'#ffb648':'#74e08a',true);
+    else{arrow(A,B,'#ff8d7d',true);if(l.who){const o=proj(l.who.x,l.who.y),e=9;c.strokeStyle='#0b0f18';c.lineWidth=7;c.beginPath();c.moveTo(o.x-e,o.y-e-14);c.lineTo(o.x+e,o.y+e-14);c.moveTo(o.x+e,o.y-e-14);c.lineTo(o.x-e,o.y+e-14);c.stroke();c.strokeStyle='#ff5a5a';c.lineWidth=4;c.stroke()}}}
 }
 /* ========== Coach mode: the coach draws his own moments and sends them ========== */
 const SHARE_BASE='https://caresncb.github.io/Findthespace/';
@@ -3028,6 +3364,8 @@ async function sceneBeaten(carrier,my){
 }
 async function resolveAction(c,a,ms,total,carrier,my){
   const j=judge(c,a),isOpen=c.isOpen,alive=()=>my===token;paceAfter(j.res,ms<total*.5);
+  /* V2: when the child is hidden, offside, marked or on a team-mate, say exactly that */
+  if(isOpen&&a.kind==='tap'&&j.res!=='good'&&!c.coach){const info=spotRead({x:a.x,y:a.y},{carrier,mates:us.filter(x=>x!==me),opps:them,mode:'support'}),dg=diagnose(info,'support');if(['hidden','offside','crowd','marked'].includes(dg))j.tip=EXPL[dg]}
   const snap=[...us,...them].map(q=>({a:q,x:q.x,y:q.y})),mine=j.spot?{x:j.spot.x,y:j.spot.y}:{x:me.x,y:me.y};
   if(j.spot){view.marker=a.kind==='tap'?{x:j.spot.x,y:j.spot.y}:null;await tween(me,{x:j.spot.x,y:j.spot.y},runDur(me,j.spot.x,j.spot.y,300,1250),'run');if(!alive())return;view.marker=null}
   teamShift(c,carrier);
@@ -3046,6 +3384,7 @@ async function resolveAction(c,a,ms,total,carrier,my){
     else{G.dicht++;await sceneWin(my);if(!alive())return;title=rnd([t('Bal gepakt!','Ballon récupéré !'),t('Goed dicht!','Bien fermé !'),t(`Sterk, ${setup.name}!`,`Bravo, ${setup.name} !`)])}
   }else if(j.res==='close'){
     kind='close';G.pts+=1;title=t('Bijna!','Presque !');view.ghost=j.best||c.ideal;
+    if(isOpen){const l=laneInfo(carrier,me,them);view.lane={a:carrier,b:me,ok:l.d>=tune.lane_cut,risky:l.d<tune.lane_cut+5,who:l.d<tune.lane_cut?l.who:null}}
     if(isOpen)await scenePass(me,my);else await sceneKeeper(carrier,my);if(!alive())return;
   }else{
     kind='bad';title=j.res==='late'?t('Te laat!','Trop tard !'):(isOpen?t('Bal kwijt!','Ballon perdu !'):t('Tegengoal!','But encaissé !'));
@@ -3212,11 +3551,12 @@ function feedback(title,tip,kind,my){return new Promise(res=>{
   let fin=false;
   advance=()=>{if(fin)return;fin=true;clearTimeout(goTimer);advance=null;view.hull=null;view.ghost=null;res()};
   const auto=()=>{if(my===token&&advance){if(paused)goTimer=setTimeout(auto,500);else advance()}};
-  if(kind==='good')goTimer=setTimeout(auto,2600);
+  if(kind==='good'&&!G.drill)goTimer=setTimeout(auto,2600);
   const sm=$('fbShow');sm.hidden=kind==='good'||!G.demo;sm.disabled=false;
 })}
 function finish(){
   const r=G.pts/(Math.max(1,G.n)*3),n=r>=tune.stars_3?3:r>=tune.stars_2?2:r>=tune.stars_1?1:0,key=starKey(setup.fmt,G.lv);if(n>store.get(key,0))store.set(key,n);
+  document.querySelector('#result .tally').hidden=false;$('rAgain').textContent=t('Nog een match','Encore un match');$('rMenu').textContent=t('Andere plek','Autre poste');
   $('rTitle').textContent=G.us>G.them?t('Gewonnen!','Gagné !'):G.us===G.them?t('Gelijkspel!','Match nul !'):t('Verloren','Perdu');
   $('rScore').textContent=`${$('tHome').textContent} ${G.us} - ${G.them} ${t('GAST','ADV')}`;
   $('rStars').textContent=starText(n);$('rStars').setAttribute('aria-label',n+'/3');
@@ -3540,8 +3880,8 @@ $('quit').onclick=()=>setPaused(true);
 $('pauseGo').onclick=()=>setPaused(false);
 $('pauseStop').onclick=()=>{setPaused(false);stopMatch()};
 const stopMatch=()=>{token++;coachRun++;$('coach').hidden=true;scripts.forEach(x=>x.res());scripts=[];GL.skillCam=false;if(me)me.skill=null;deciding=null;advance=null;clearTimeout(goTimer);tweens.forEach(x=>x.res());tweens=[];clearScene();try{speechSynthesis.cancel()}catch(e){}hideBanner();show('setup');goStep(4)};
-$('rMenu').onclick=()=>{if(coachBack){coachBack=false;show('coachEd');renderCoachEditor();return}const back=G.lv>=4;show('setup');goStep(back?4:3)};
-$('rAgain').onclick=()=>startMatch(G.lv,G.opt);
+$('rMenu').onclick=()=>{if(coachBack){coachBack=false;show('coachEd');renderCoachEditor();return}if(G.drill)levelTab='drill';const back=G.lv>=4;show('setup');goStep(back?4:3)};
+$('rAgain').onclick=()=>G.drill?startDrill(G.drill):startMatch(G.lv,G.opt);
 $('langNl').onclick=()=>setLang('nl');$('langFr').onclick=()=>setLang('fr');
 $('tempoSlow').onclick=()=>setTempo('slow');$('tempoMatch').onclick=()=>setTempo('match');
 

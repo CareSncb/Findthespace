@@ -36,6 +36,15 @@ window.CONFIG = {
   stars_2: { value: 0.45, min: 0, max: 1, step: 0.05 },
   stars_1: { value: 0.2, min: 0, max: 1, step: 0.05 },
 
+  // ---- Reading the game (V2 exercises and explanations)
+  lane_cut: { value: 6, min: 2, max: 12, step: 0.5 },          // a defender this close to the pass line can cut it (pitch units)
+  free_room: { value: 18, min: 6, max: 30, step: 1 },        // this much room around you counts as fully free
+  drill_situations: { value: 6, min: 3, max: 12, step: 1 },    // moments in one exercise
+  drill_time_easy: { value: 14, min: 4, max: 30, step: 1 },    // seconds to choose, first moments
+  drill_time_hard: { value: 8, min: 3, max: 30, step: 1 },     // seconds to choose, last moments
+  drill_good: { value: 0.8, min: 0.5, max: 1, step: 0.02 },    // share of the best spot's score that counts as good
+  drill_close: { value: 0.55, min: 0.2, max: 0.9, step: 0.05 },// share that counts as almost
+
   // ---- Movement
   run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
 };
