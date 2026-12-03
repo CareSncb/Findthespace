@@ -58,7 +58,7 @@
   };
   const hint = el('div', FONT + 'position:fixed;right:6px;bottom:4px;opacity:.45;pointer-events:none;z-index:2147483647', '` tune');
   hint.id = 'tune-hint';
-  if (!checked) document.body.appendChild(hint);
+  if (!checked) { const put = () => document.body.appendChild(hint); if (document.body) put(); else addEventListener('DOMContentLoaded', put); }
   let panel = null, out = null, note = null, open = false;
   const rows = {};
   function show(k) {

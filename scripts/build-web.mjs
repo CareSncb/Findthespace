@@ -21,6 +21,9 @@ if (src.includes('fonts.googleapis.com')) throw new Error('A remote font link is
 
 // The 3D libraries ship inside the app.
 for (const f of ['three.min.js', 'three-post.js']) copyFileSync(join(root, 'assets', f), join(www, f));
+// Motion-capture clips for the players (Quaternius, CC0), see tools/mocap-convert.py.
+mkdirSync(join(www, 'vendor'), { recursive: true });
+copyFileSync(join(root, 'assets', 'mocap.js'), join(www, 'vendor', 'mocap.js'));
 
 const fonts = [
   ['Barlow Condensed', 800, '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2', 'italic'],

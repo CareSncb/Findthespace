@@ -58,6 +58,9 @@ window.CONFIG = {
   look_key: { value: 1.1, min: 0.4, max: 1.6, step: 0.05 },        // main floodlight, was 0.86
 
   // ---- Movement
+  voice_fallback: { value: 'on', options: ['on', 'off'] },     // with no recorded voice: the device's best speech voice, or silence
+  mocap: { value: 'on', options: ['on', 'off'] },               // real captured motion (V2) or the old hand-made motion
+  stride_scale: { value: 1, min: 0.5, max: 1.6, step: 0.05 },   // longer strides = slower legs for the same speed (fix skating feet)
   player_height: { value: 19.5, min: 14, max: 24, step: 0.5 }, // player size on the pitch, read at start (was 17)
   run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
 };

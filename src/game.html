@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Barlow+Condensed:ital,wght@1,800&display=swap">
 <script src="three.min.js"></script>
 <script src="three-post.js"></script>
+<script src="vendor/mocap.js"></script>
 <script>
 /* Tuning values (V2), copied from prototypes/find-the-space/config.js */
 // Every tuning value lives here, each with value, min, max and step. The game reads them live
@@ -63,6 +64,9 @@ window.CONFIG = {
   look_key: { value: 1.1, min: 0.4, max: 1.6, step: 0.05 },        // main floodlight, was 0.86
 
   // ---- Movement
+  voice_fallback: { value: 'on', options: ['on', 'off'] },     // with no recorded voice: the device's best speech voice, or silence
+  mocap: { value: 'on', options: ['on', 'off'] },               // real captured motion (V2) or the old hand-made motion
+  stride_scale: { value: 1, min: 0.5, max: 1.6, step: 0.05 },   // longer strides = slower legs for the same speed (fix skating feet)
   player_height: { value: 19.5, min: 14, max: 24, step: 0.5 }, // player size on the pitch, read at start (was 17)
   run_speed: { value: 38, min: 10, max: 80, step: 1 },         // players' running speed (pitch units per second)
 };
@@ -420,6 +424,12 @@ input[type=text]:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px #
 .level.theme strong,.level.coachs strong{font-size:23px}
 .level.drill{background:linear-gradient(100deg,#13836b,#0b3f5c)!important;box-shadow:0 6px 18px #13836b55,inset 0 1px 0 #ffffff40!important}
 .level.drill strong{font-size:23px}
+.ve-row{display:grid;grid-template-columns:2em minmax(0,1fr) 46px 40px 40px;gap:8px;align-items:center;background:#0d1a33d9;border:1px solid #ffffff2b;border-radius:12px;padding:8px 10px}
+.ve-row p{font-size:16px;line-height:1.25}.ve-n{font-family:var(--display);font-size:20px;color:var(--muted);text-align:center}
+.ve-row.done{border-color:#74e08a88}.ve-row.done .ve-n{color:var(--good)}.ve-row.live{border-color:#ff5a5a;box-shadow:0 0 0 2px #ff5a5a55}
+.ve-row button{min-height:40px;border-radius:10px;background:#ffffff1f;color:var(--chalk);font-weight:800;font-size:17px}
+.ve-rec{color:#ff6b6b!important;font-size:22px!important}.ve-row.live .ve-rec{background:#ff5a5a!important;color:#fff!important;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(.92)}}
 .tac-card{background:#0a1529d9;border:1px solid #ffffff2b;border-radius:14px;padding:10px 13px;display:flex;flex-direction:column;gap:6px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .tac-card>b{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:21px;color:var(--gold)}
 .tac-row{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 1.2em;gap:9px;align-items:center;font-size:14.5px;font-weight:700}
@@ -608,6 +618,14 @@ input[type=text]:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px #
     <div><h2 data-fr="Mode coach">Coachmodus</h2><p data-fr="Crée tes situations et envoie-les à l’équipe">Maak je situaties en stuur ze naar je ploeg</p></div>
   </div>
   <div class="shelf" id="ceBody"></div>
+</section>
+
+<section id="voiceEd" class="screen" hidden>
+  <div class="cab-head">
+    <button class="icon-btn" id="veBack" aria-label="Terug" data-fr-aria="Retour">←</button>
+    <div><h2 data-fr="Voix du coach">Stem van de coach</h2><p id="veSub"></p></div>
+  </div>
+  <div class="shelf" id="veBody"></div>
 </section>
 
 <section id="stats" class="screen" hidden>
@@ -1141,19 +1159,85 @@ const seenSit=new Map();
 let soundOn=store.get('veld-sound',true),ac=null;
 function audio(){if(!soundOn)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
 function tone(f,dur,type='sine',vol=.12,delay=0,slide=0){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,s);if(slide)o.frequency.linearRampToValueAtTime(f+slide,s+dur);g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+dur);o.connect(g).connect(a.destination);o.start(s);o.stop(s+dur)}
-function roar(dur=1.8,vol=.2){const a=audio();if(!a)return;const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=720;f.Q.value=.6;const g=a.createGain();g.gain.setValueAtTime(.001,a.currentTime);g.gain.linearRampToValueAtTime(vol,a.currentTime+.2);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);s.connect(f).connect(g).connect(a.destination);s.start()}
+/* V2 sounds: built from noise and resonances the way the real thing sounds, not from beeps */
+function noiseBuf(a,dur){const n=Math.max(1,Math.floor(a.sampleRate*dur)),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let p=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p=.98*p+.02*w;d[i]=w*.45+p*3.2}return b}
+/** A crowd: many voices are noise shaped by two vowel resonances, swelling and falling. */
+function roar(dur=1.8,vol=.2){const a=audio();if(!a)return;const t0=a.currentTime,s=a.createBufferSource();s.buffer=noiseBuf(a,dur);
+  const out=a.createGain();out.gain.setValueAtTime(.0001,t0);out.gain.linearRampToValueAtTime(vol*1.4,t0+.25);out.gain.setTargetAtTime(.0001,t0+dur*.45,dur*.22);
+  [[480,1.3,1],[1250,1.7,.7],[2600,2.5,.25]].forEach(([f,q,g])=>{const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const gg=a.createGain();gg.gain.value=g;s.connect(bp).connect(gg).connect(out)});
+  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=4+Math.random()*2;lg.gain.value=vol*.25;lfo.connect(lg).connect(out.gain);lfo.start(t0);lfo.stop(t0+dur);
+  out.connect(a.destination);s.start(t0)}
+/** A referee's pea whistle: a high tone that the pea makes trill, with breath in it. */
+function whistleBlast(a,t0,len,vol){
+  const o=a.createOscillator(),g=a.createGain(),trill=a.createOscillator(),tg=a.createGain(),amp=a.createGain(),at=a.createGain();
+  o.type='sine';o.frequency.setValueAtTime(2750,t0);o.frequency.linearRampToValueAtTime(2900,t0+.04);
+  trill.type='triangle';trill.frequency.value=30;tg.gain.value=170;trill.connect(tg).connect(o.frequency);
+  const trill2=a.createOscillator();trill2.frequency.value=30;at.gain.value=.35;trill2.connect(at).connect(amp.gain);amp.gain.value=.65;
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.018);g.gain.setValueAtTime(vol,t0+len-.04);g.gain.exponentialRampToValueAtTime(.0001,t0+len);
+  o.connect(amp).connect(g).connect(a.destination);
+  const n=a.createBufferSource();n.buffer=noiseBuf(a,len);const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2850;bp.Q.value=6;const ng=a.createGain();ng.gain.setValueAtTime(.0001,t0);ng.gain.exponentialRampToValueAtTime(vol*.5,t0+.02);ng.gain.exponentialRampToValueAtTime(.0001,t0+len);n.connect(bp).connect(ng).connect(a.destination);
+  [o,trill,trill2].forEach(x=>{x.start(t0);x.stop(t0+len+.02)});n.start(t0);
+}
+/** A foot on a ball: a low thump and the slap of the leather. */
+function kickSound(power){const a=audio();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type='sine';o.frequency.setValueAtTime(power?165:140,t0);o.frequency.exponentialRampToValueAtTime(48,t0+.12);g.gain.setValueAtTime(power?.55:.38,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.16);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+.18);
+  const n=a.createBufferSource();n.buffer=noiseBuf(a,.05);const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=1400;const ng=a.createGain();ng.gain.setValueAtTime(power?.28:.18,t0);ng.gain.exponentialRampToValueAtTime(.0001,t0+.045);n.connect(hp).connect(ng).connect(a.destination);n.start(t0)}
 let ambience=null;
 function startAmbience(){
+  /* A full stadium murmuring: two layers of voices that slowly swell, and the low rumble of the stands */
   const a=audio();if(!a||ambience)return;
-  try{const n=a.sampleRate*4,b=a.createBuffer(2,n,a.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let v=0;for(let i=0;i<n;i++){v=v*.97+(Math.random()*2-1)*.03;d[i]=v*5*(.75+.25*Math.sin(i/a.sampleRate*1.57*(ch+1)))}}
-   const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=520;f.Q.value=.45;const g=a.createGain();g.gain.value=.07;s.connect(f).connect(g).connect(a.destination);s.start();ambience={g}}catch(e){}
+  try{const s=a.createBufferSource();s.buffer=noiseBuf(a,6);s.loop=true;const g=a.createGain();g.gain.value=soundOn?.07:0;
+    [[520,.8,1],[1150,1.1,.55],[180,.7,.9]].forEach(([f,q,k],i)=>{const bp=a.createBiquadFilter();bp.type=i===2?'lowpass':'bandpass';bp.frequency.value=f;bp.Q.value=q;const lg=a.createGain();lg.gain.value=k;
+      const lfo=a.createOscillator(),ld=a.createGain();lfo.frequency.value=.07+i*.05;ld.gain.value=k*.35;lfo.connect(ld).connect(lg.gain);lfo.start();s.connect(bp).connect(lg).connect(g)});
+    g.connect(a.destination);s.start();ambience={g}}catch(e){}
 }
 /* A short buzz in the hand on phones that allow it */
 const buzz=p=>{try{if(soundOn&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
-const sfx={whistle(){for(let i=0;i<3;i++)tone(2300,.09,'square',.035,i*.09)},good(){buzz(18);[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.09))},goal(){buzz([40,60,40,60,120]);[523,659,784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.15,i*.09));roar(2.2,.22)},bad(){buzz([35,50,35]);tone(240,.4,'sawtooth',.08,0,-110);roar(.7,.05)},kick(){tone(170,.09,'square',.09)}};
-function speak(s){if(!soundOn)return;try{const y=window.speechSynthesis;y.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=lang==='fr'?'fr-BE':'nl-BE';u.rate=.98;const v=y.getVoices().find(x=>(lang==='fr'?/^fr/i:/^nl/i).test(x.lang));if(v)u.voice=v;y.speak(u)}catch(e){}}
+const sfx={whistle(){const a=audio();if(!a)return;const t0=a.currentTime;whistleBlast(a,t0,.16,.06);whistleBlast(a,t0+.24,.55,.07)},good(){buzz(18);[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.09))},goal(){buzz([40,60,40,60,120]);[523,659,784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.15,i*.09));roar(2.2,.22)},bad(){buzz([35,50,35]);tone(240,.4,'triangle',.07,0,-110);roar(.9,.06)},kick(power){kickSound(power)}};
+/* ========== V2: the coach's own voice ==========
+   A parent records every sentence once, in the parents' area (voiceEd). Clips live on this device
+   (IndexedDB). When a language has recordings, the game plays them sentence by sentence and stays
+   silent on the rest (a sentence with the child's name is never recorded, so it is never half-robot).
+   With no recordings it falls back to the device's best speech voice, never a novelty voice. */
+const VOICE={db:null,have:{},urls:{},run:0,playing:null};
+const vKey=s=>String(s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim().toLowerCase().replace(/\s+([?!.:;…])/g,'$1');
+const vSplit=s=>(String(s).match(/[^.!?…]+[.!?…]*/g)||[]).map(x=>x.trim()).filter(x=>x.replace(/[^a-zà-ÿ]/gi,'').length>1);
+function vdb(){return VOICE.db||(VOICE.db=new Promise((res,rej)=>{try{const r=indexedDB.open('fts-voice',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+async function vLoad(){try{const db=await vdb();await new Promise(r=>{const q=db.transaction('clips').objectStore('clips').getAllKeys();q.onsuccess=()=>{(q.result||[]).forEach(k=>{VOICE.have[k]=true});r()};q.onerror=r})}catch(e){}}
+async function vGet(k){try{const db=await vdb();return await new Promise(res=>{const q=db.transaction('clips').objectStore('clips').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function vPut(k,blob){try{const db=await vdb();return await new Promise(res=>{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').put(blob,k);tx.oncomplete=()=>{VOICE.have[k]=true;if(VOICE.urls[k]){URL.revokeObjectURL(VOICE.urls[k]);delete VOICE.urls[k]}res(true)};tx.onerror=()=>res(false)})}catch(e){return false}}
+async function vDel(k){try{const db=await vdb();await new Promise(res=>{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').delete(k);tx.oncomplete=res;tx.onerror=res});delete VOICE.have[k]}catch(e){}}
+const vPackOn=()=>Object.keys(VOICE.have).some(k=>k.startsWith(lang+'|'));
+function speakStop(){VOICE.run++;if(VOICE.playing){try{VOICE.playing.pause()}catch(e){}VOICE.playing=null}try{speechSynthesis.cancel()}catch(e){}}
+async function vPlay(keys){const run=++VOICE.run;
+  for(const k of keys){if(run!==VOICE.run||!soundOn)return;let url=VOICE.urls[k];if(!url){const b=await vGet(k);if(!b)continue;url=VOICE.urls[k]=URL.createObjectURL(b)}
+    if(run!==VOICE.run)return;const au=new Audio(url);VOICE.playing=au;await new Promise(r=>{au.onended=r;au.onerror=r;au.play().catch(r)});await new Promise(r=>setTimeout(r,140))}}
+/** The device's most natural voice for the language: premium or enhanced first, Belgian next, never the novelty voices. */
+function bestVoice(){
+  let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
+  const want=lang==='fr'?/^fr/i:/^nl/i,sc=v=>(/premium|enhanced|améliorée|verbeterd|neural|natural|siri/i.test(v.name)?20:0)+(/BE$/i.test(v.lang.replace('_','-'))?4:0)+(/amélie|thomas|audrey|aurélie|ellen|xander|claire|daniel|marie/i.test(v.name)?3:0)-(/compact|eloquence|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy|bad news|bells|boing|bubbles|cellos|jester|organ|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy|bahh/i.test(v.name)?40:0);
+  return vs.filter(v=>want.test(v.lang)).sort((a,b)=>sc(b)-sc(a))[0]||null;
+}
+function speak(s){if(!soundOn)return;speakStop();
+  if(vPackOn()){const keys=vSplit(s).map(x=>lang+'|'+vKey(x)).filter(k=>VOICE.have[k]);if(keys.length)vPlay(keys);return}
+  if(tune.voice_fallback==='off')return;
+  try{const y=window.speechSynthesis,u=new SpeechSynthesisUtterance(s);u.lang=lang==='fr'?'fr-BE':'nl-BE';u.rate=.94;u.pitch=1.02;const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}y.speak(u)}catch(e){}}
+/** Every sentence the game can say in this language, most heard first: what the parent records. */
+function voiceCatalog(){
+  const out=[],seen=new Set(),add=s=>vSplit(s).forEach(x=>{const k=vKey(x);if(!seen.has(k)){seen.add(k);out.push(x)}}),pair=a=>add(lang==='fr'?frSp(a[1]):a[0]);
+  const titles=[['Super!','Excellent !'],['Knap!','Bravo !'],['Bijna!','Presque !'],['Nog niet…','Pas encore…'],['Te laat!','Trop tard !'],['Bal kwijt!','Ballon perdu !'],['Tegengoal!','But encaissé !'],['Bal gepakt!','Ballon récupéré !'],['Goed dicht!','Bien fermé !'],['Amai, goal!','Waouh, but !'],['Schoon open!','Belle ouverture !'],['Groen = de goede ruimtes.','En vert : les bons espaces.']];
+  Object.values(EXPL).forEach(pair);titles.forEach(pair);
+  DRILLS.forEach(x=>{pair(x.n);pair(x.goal)});
+  INTRO_STEPS.forEach(s=>{pair(s[0]);pair(s[1])});
+  [['WIJ hebben de bal.','ON a le ballon.'],['ZIJ hebben de bal.','ILS ont le ballon.'],['Dus spelen we OPEN: maak het veld groot.','Donc on OUVRE : rends le terrain grand.'],['Dus spelen we DICHT: maak het veld klein.','Donc on FERME : rends le terrain petit.'],['Hier stond jij','Tu étais ici'],['Hier is het beter','C’est mieux ici'],['Kijk!','Regarde !'],['Je koos niet op tijd. Kijk eerst naar de bal en beslis dan snel.','Tu n’as pas choisi à temps. Regarde d’abord le ballon, puis décide vite.'],['Dat was bijna goed!','C’était presque bon !'],['Op die plek kon je maat niet goed naar jou passen.','À cet endroit, ton équipier ne pouvait pas bien te passer le ballon.'],['Op die plek stond je niet op de weg naar ons doel.','À cet endroit, tu n’étais pas sur le chemin de notre but.'],['De groene pijl is de weg van de bal naar jou.','La flèche verte est le chemin du ballon vers toi.'],['De rode pijl is hun weg naar ons doel. Jij staat in de weg.','La flèche rouge est leur chemin vers notre but. Tu le bloques.'],['Ook de plek met OOK GOED werkt.','La place marquée AUSSI BON marche aussi.'],['Nu ben jij vrij en krijg je de bal.','Maintenant tu es libre et tu reçois le ballon.'],['Nu pak jij de bal en is ons doel veilig.','Maintenant tu prends le ballon et notre but est protégé.']].forEach(pair);
+  [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([sx,sy])=>add(directionHint({x:50,y:70},{x:50+sx*12,y:70+sy*12})));add(directionHint({x:50,y:70},{x:52,y:70}));
+  Object.values(RULES).forEach(r=>{pair(r.open);pair(r.dicht)});
+  out.essential=out.length;
+  SITS.forEach(x=>pair(x.tip));Object.values(D).forEach(pair);
+  return out;
+}
 function setSoundIcons(){[$('soundHome'),$('soundPlay')].forEach(b=>b.textContent=soundOn?'🔊':'🔇')}
-function toggleSound(){soundOn=!soundOn;store.set('veld-sound',soundOn);setSoundIcons();if(ambience)ambience.g.gain.value=soundOn?.07:0;if(soundOn&&!$('play').hidden)startAmbience();if(!soundOn){try{speechSynthesis.cancel()}catch(e){}}}
+function toggleSound(){soundOn=!soundOn;store.set('veld-sound',soundOn);setSoundIcons();if(ambience)ambience.g.gain.value=soundOn?.07:0;if(soundOn&&!$('play').hidden)startAmbience();if(!soundOn){speakStop()}}
 
 /* ========== Perspective camera ========== */
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -1784,8 +1868,85 @@ function animatePlayer(a,dt,ts,inMatch){
   m.pelvis.rotation.set(j.leanX,j.pelYaw,j.leanZ);
   m.chest.rotation.set(.05*run+j.chestX+Math.sin(ts/820+seed)*.012,j.chestYaw,0);
   if(m.headG){let hy=Math.atan2(ball.x-a.x,ball.y-a.y)-m.yaw-j.chestYaw-j.pelYaw;while(hy>Math.PI)hy-=Math.PI*2;while(hy<-Math.PI)hy+=Math.PI*2;const hk=1-Math.exp(-dt*6);m.headG.rotation.y+=(clamp(hy,-1.05,1.05)-m.headG.rotation.y)*hk;m.headG.rotation.x+=(j.headX-j.leanX*.55-m.headG.rotation.x)*hk}
+  mocApply(a,m,dt,ts,inMatch,H);
   m.root.visible=inMatch||!GL.showHero||a===GL.hero;
   m.root.position.set(a.x-50,j.rootY*H,a.y-70);m.root.rotation.y=m.yaw+j.rootYaw;
+}
+/* ========== V2: real motion, captured on real people and retargeted onto our players ==========
+   The clips are Quaternius' Universal Animation Library (CC0), in vendor/mocap.js. A hidden copy of
+   the capture skeleton plays them once at start-up; for each frame we store how far each body part
+   has turned since a neutral standing frame. Our players then turn the same body parts by that
+   much, so they keep their faces, hair and kits and move like real people. Walk, jog and sprint
+   are blended by speed, and the cycle advances with the distance run, so feet do not skate.
+   Kicks, tackles, dives and skills keep their own hand-made motion; the capture fades out for them. */
+const MOC={ok:undefined,parts:12};
+function mocInit(){
+  if(MOC.ok!==undefined)return MOC.ok;MOC.ok=false;
+  try{
+    const D=window.MOCAP,T=GL.T;if(!D||!T)return false;
+    const dec=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Float32Array(u.buffer)};
+    const bones=D.bones.map(b=>{const o=new T.Bone();o.name=b.n;o.position.fromArray(b.t);o.quaternion.fromArray(b.r);o.scale.fromArray(b.s);return o});
+    D.bones.forEach((b,i)=>{if(b.p>=0)bones[b.p].add(bones[i])});
+    const holder=new T.Group();holder.add(bones[0]);
+    const by=n=>bones.find(b=>b.name===n);
+    const clips={};D.clips.forEach(c=>{clips[c.n]=new T.AnimationClip(c.n,c.d,c.k.map(k=>{const nm=D.bones[k.b].n+(k.p==='q'?'.quaternion':'.position');return k.p==='q'?new T.QuaternionKeyframeTrack(nm,dec(k.t),dec(k.v)):new T.VectorKeyframeTrack(nm,dec(k.t),dec(k.v))}))});
+    const mixer=new T.AnimationMixer(holder);
+    const pose=(name,t)=>{mixer.stopAllAction();const ac=mixer.clipAction(clips[name]);ac.reset();ac.play();mixer.setTime(t);holder.updateMatrixWorld(true)};
+    const wp=n=>by(n).getWorldPosition(new T.Vector3());
+    /* Neutral frame; turn the capture to face +Z like our players, and find which side is ours */
+    pose('Idle_Loop',0);
+    if(wp('toe_L').z<wp('foot_L').z){holder.rotation.y=Math.PI;holder.updateMatrixWorld(true)}
+    const sideL=wp('thigh_L').x<0?-1:1,sn=(base,sd)=>base+(sd===sideL?'_L':'_R');
+    /* Our parts, in order, with their parent part: pelvis, chest, then per side arm, fore, leg, shin, ankle */
+    const P=[['hips',-1],['spine_003',0]];
+    [-1,1].forEach(sd=>{const o=P.length;P.push([sn('upper_arm',sd),1],[sn('forearm',sd),o],[sn('thigh',sd),0],[sn('shin',sd),o+2],[sn('foot',sd),o+3])});
+    const src=P.map(p=>by(p[0])),ref=src.map(b=>b.getWorldQuaternion(new T.Quaternion()).invert()),hips0=wp('hips').y;
+    const dw=P.map(()=>new T.Quaternion()),tmp=new T.Quaternion();
+    MOC.clips={};
+    Object.keys(clips).forEach(name=>{
+      const dur=clips[name].duration,n=Math.max(2,Math.ceil(dur*30)+1),q=new Float32Array(n*12*4),hy=new Float32Array(n);let zMin=1e9,zMax=-1e9;
+      for(let f=0;f<n;f++){pose(name,dur*f/(n-1));
+        src.forEach((b,i)=>{b.getWorldQuaternion(dw[i]).multiply(ref[i])});
+        P.forEach((p,i)=>{tmp.copy(dw[i]);if(p[1]>=0)tmp.premultiply(dw[p[1]].clone().invert());tmp.toArray(q,(f*12+i)*4)});
+        const h=wp('hips');hy[f]=h.y/hips0;const fz=wp(sn('foot',-1)).z-h.z;zMin=Math.min(zMin,fz);zMax=Math.max(zMax,fz)}
+      /* One cycle is two steps; each step carries the body about as far as a foot sweeps */
+      MOC.clips[name]={dur,n,q,hy,stride:2*(zMax-zMin)/D.h};
+    });
+    MOC.qa=Array.from({length:12},()=>new T.Quaternion());MOC.qb=Array.from({length:12},()=>new T.Quaternion());MOC.qc=Array.from({length:12},()=>new T.Quaternion());
+    MOC.ok=true;
+  }catch(e){MOC.ok=false}
+  return MOC.ok;
+}
+/** Pose of a clip at u (0-1 of its length) into out (12 quaternions); returns the hips height ratio. */
+function mocAt(name,u,out){
+  const c=MOC.clips[name],x=(((u%1)+1)%1)*(c.n-1),f=Math.floor(x),g=Math.min(c.n-1,f+1),w=x-f,t=MOC.tq||(MOC.tq=new GL.T.Quaternion());
+  for(let i=0;i<12;i++){out[i].fromArray(c.q,(f*12+i)*4);t.fromArray(c.q,(g*12+i)*4);out[i].slerp(t,w)}
+  return c.hy[f]+(c.hy[g]-c.hy[f])*w;
+}
+function mocApply(a,m,dt,ts,inMatch,H){
+  if(tune.mocap==='off'||!mocInit()||!m.limbs)return;
+  if(a===GL.hero&&!inMatch&&GL.showHero)return;
+  const act=a.act&&clock<a.act.t0+a.act.dur?a.act:null,cheer=act&&act.type==='cheer';
+  const want=a.skill||(act&&!cheer)?0:1;a.mocW=(a.mocW===undefined?1:a.mocW)+(want-(a.mocW===undefined?1:a.mocW))*(1-Math.exp(-dt*14));
+  if(a.mocW<.01)return;
+  const C=MOC.clips,sN=(a.sp||0)/H,A=MOC.qa,B=MOC.qb,R=MOC.qc;
+  let hy;
+  if(cheer){hy=mocAt('Dance_Loop',(clock-act.t0)/1000/C.Dance_Loop.dur,R)}
+  else{
+    /* Natural speed of each clip, in body heights per second */
+    const sp=k=>C[k].stride*tune.stride_scale/C[k].dur,vW=sp('Walk_Loop'),vJ=sp('Jog_Fwd_Loop'),vS=sp('Sprint_Loop');
+    let k1,k2,w;if(sN<=vJ){k1='Walk_Loop';k2='Jog_Fwd_Loop';w=clamp((sN-vW)/(vJ-vW),0,1)}else{k1='Jog_Fwd_Loop';k2='Sprint_Loop';w=clamp((sN-vJ)/(vS-vJ),0,1)}
+    const stride=(C[k1].stride+(C[k2].stride-C[k1].stride)*w)*tune.stride_scale;
+    a.mph=(a.mph===undefined?(a.no||0)*.37:a.mph)+sN*dt/Math.max(.2,stride);
+    const h1=mocAt(k1,a.mph,A),h2=mocAt(k2,a.mph,B);for(let i=0;i<12;i++)A[i].slerp(B[i],w);
+    const idle=a.gk&&inMatch?'Crouch_Idle_Loop':'Idle_Loop',hi=mocAt(idle,ts/1000/C[idle].dur+(a.no||0)*.13,R);
+    const g=smooth(clamp(sN/(vW*.7),0,1));for(let i=0;i<12;i++)R[i].slerp(A[i],g);
+    hy=hi+((h1+(h2-h1)*w)-hi)*g;
+  }
+  const W=a.mocW,set=(bone,i)=>bone.quaternion.slerp(R[i],W);
+  set(m.pelvis,0);set(m.chest,1);
+  [-1,1].forEach((sd,s)=>{const l=m.limbs[sd],o=2+s*5;set(l.arm,o);set(l.fore,o+1);set(l.leg,o+2);set(l.shin,o+3);set(l.ankle,o+4)});
+  m.pelvis.position.y+=(.46*hy-m.pelvis.position.y)*W;
 }
 function applyAction(a,T,ts){
   const act=a.act;
@@ -2510,7 +2671,7 @@ const roleName=s=>t(s.nl,s.fr);
 function show(id){
   if(id!=='play'&&id!=='result')restoreSetup();
   keepAwake(id==='play');
-  ['setup','play','result','cabinet','stats','coachEd'].forEach(s=>$(s).hidden=s!==id);
+  if(id!=='voiceEd')recStop();['setup','play','result','cabinet','stats','coachEd','voiceEd'].forEach(s=>$(s).hidden=s!==id);
   if(GL.on){
     const was=GL.mode;GL_setMode(id==='play'?'match':'menu');
     if(id==='setup'&&was==='match'){me=null;GL_menuScene()}
@@ -2714,7 +2875,7 @@ async function startMatch(lv,opt){
   const L_=LEVELS[lv];if(L_.theme&&!themePool(opt.k).length)return;
   if(!store.get('fts-intro-'+setup.name.toLowerCase(),false))await runIntro();
   const my=++token;tweens.forEach(x=>x.res());tweens=[];
-  try{speechSynthesis.cancel()}catch(e){}
+  speakStop()
   GL.mode='match';GL_focus(null);buildTeams();clearScene();bg=null;GL.showHero=false;if(GL.on){GL_setMode('match');GL.checkAt=clock+2400;GL.badChecks=0;GL_updateScreen();GL.camPos.set(70,70,150);GL.camLook.set(0,4,0)}
   G={lv,us:0,them:0,i:0,n:tune.match_situations,nOpen:tune.match_situations/2,nDicht:tune.match_situations/2,pts:0,open:0,dicht:0,fast:0,streak:0,best:0,rtSum:0,rtN:0,miss:[],missDetail:[],log:[],list:L_.live?[]:L_.theme?pickTheme(opt.k):L_.coach?opt.q.slice(0,COACH_MAX).map(q=>Object.assign({coach:true},q)):pickSituations(),opt};
   if(!L_.live){G.n=G.list.length;G.nOpen=G.list.filter(x=>x.coach?x.b[0]===0:x.s==='open').length;G.nDicht=G.n-G.nOpen}
@@ -2969,7 +3130,7 @@ async function startDrill(dr){
   if(limitReached()&&!coachBack){restoreSetup();show('setup');goStep(4);return}
   await drillIntro(dr);
   const my=++token;tweens.forEach(x=>x.res());tweens=[];
-  try{speechSynthesis.cancel()}catch(e){}
+  speakStop()
   GL.mode='match';GL_focus(null);buildTeams();
   /* Exercises are about moving without the ball: a keeper plays them as a midfielder */
   if(me&&me.gk){me.me=false;me=us.find(a=>a.slot.role==='CM')||us.find(a=>a.slot.role==='ST')||us[1];me.me=true}
@@ -3535,7 +3696,7 @@ async function kick(tx,ty,dur,h=2,opts={}){
     setAct(kicker,'kick',opts.power?500:430,{power:!!opts.power});await wait(opts.power?165:140);
     turfBurst(ball.x,ball.y,opts.power?12:5);
   }
-  ball.owner=null;ball.from={x:ball.x,y:ball.y};ball.to={x:tx,y:ty};ball.h=h;sfx.kick();await tween(ball,{x:tx,y:ty},dur,'out');ball.from=ball.to=null;ball.z=0}
+  ball.owner=null;ball.from={x:ball.x,y:ball.y};ball.to={x:tx,y:ty};ball.h=h;sfx.kick(!!opts.power);await tween(ball,{x:tx,y:ty},dur,'out');ball.from=ball.to=null;ball.z=0}
 async function scenePass(target,my){await kick(target.x,target.y,500);if(my!==token)return;ball.owner=target;setAct(target,'trap',380);sfx.good();await wait(350)}
 async function sceneGoal(carrier,my){
   await kick(me.x,me.y,dist(ball,me)*7+220);if(my!==token)return false;ball.owner=me;setAct(me,'trap',340);
@@ -3713,6 +3874,55 @@ function finish(){
   if(moves.length){const pick=SKILLS.find(k=>(G.newSkills||[]).includes(k.id))||SKILLS.find(k=>k.id===moves[moves.length-1]);const isNew=(G.newSkills||[]).includes(pick.id);rs.hidden=false;rs.innerHTML='<b></b><span></span>';rs.querySelector('b').textContent=(isNew?t('Nieuw gebaar: ','Nouveau geste : '):t('Oefen thuis: ','À essayer : '))+p2(pick.n);rs.querySelector('span').textContent=p2(pick.how)}else rs.hidden=true;
   queueAwards(news.cups);
 }
+/* ========== V2: recording the coach's voice ========== */
+let recNow=null;
+function renderVoiceEd(){
+  const box=$('veBody'),list=voiceCatalog(),done=list.filter(s=>VOICE.have[lang+'|'+vKey(s)]).length,top=box.scrollTop;box.innerHTML='';
+  $('veSub').textContent=t(`${done} van ${list.length} zinnen opgenomen in het Vlaams`,`${done} phrases enregistrées sur ${list.length} en français`);
+  const info=document.createElement('div');info.className='stat-card';info.innerHTML='<h3></h3><p></p><div class="seg"><button id="veFr" lang="fr">Français</button><button id="veNl" lang="nl">Vlaams</button></div>';
+  info.querySelector('h3').textContent=t('Zo werkt het','Comment ça marche');
+  info.querySelector('p').textContent=t('Tik op ● en lees de zin rustig voor, zoals langs het veld. Tik op ■ om te stoppen: de stilte voor en na wordt vanzelf weggeknipt. Bovenaan staan de zinnen die je kind het vaakst hoort. Zodra er één zin is opgenomen, spreekt het spel alleen nog met jouw stem; zinnen zonder opname blijven stil.','Touche ● et lis la phrase calmement, comme au bord du terrain. Touche ■ pour arrêter : les silences avant et après sont coupés tout seuls. En haut, les phrases que ton enfant entend le plus. Dès qu’une phrase est enregistrée, le jeu ne parle plus qu’avec ta voix ; les phrases sans enregistrement restent muettes.');
+  info.querySelector('#veFr').setAttribute('aria-pressed',lang==='fr');info.querySelector('#veNl').setAttribute('aria-pressed',lang==='nl');
+  info.querySelector('#veFr').onclick=()=>{recStop();setLang('fr');renderVoiceEd()};info.querySelector('#veNl').onclick=()=>{recStop();setLang('nl');renderVoiceEd()};
+  box.appendChild(info);
+  const head=(txt,from,to)=>{const h=document.createElement('p');h.className='section-label lv-label';const n=list.slice(from,to).filter(s=>VOICE.have[lang+'|'+vKey(s)]).length;h.textContent=`${txt} · ${n}/${to-from}`;box.appendChild(h)};
+  list.forEach((s,i)=>{if(i===0)head(t('Eerst: de belangrijkste zinnen','D’abord : les phrases indispensables'),0,list.essential);if(i===list.essential)head(t('Daarna: de tips uit de matchen','Ensuite : les conseils des matchs'),list.essential,list.length);
+    const k=lang+'|'+vKey(s),has=!!VOICE.have[k],on=!!(recNow&&recNow.k===k),row=document.createElement('div');row.className='ve-row'+(has?' done':'')+(on?' live':'');
+    row.innerHTML='<span class="ve-n"></span><p></p><button class="ve-rec" type="button"></button><button class="ve-play" type="button">▶</button><button class="ve-del" type="button">✕</button>';
+    row.querySelector('.ve-n').textContent=has?'✓':String(i+1);row.querySelector('p').textContent=s;
+    const rb=row.querySelector('.ve-rec');rb.textContent=on?'■':'●';rb.setAttribute('aria-label',on?t('Stop','Arrêter'):t('Opnemen','Enregistrer'));rb.onclick=()=>on?recStop():recStart(k);
+    const pb=row.querySelector('.ve-play'),xb=row.querySelector('.ve-del');pb.hidden=xb.hidden=!has||on;
+    pb.setAttribute('aria-label',t('Beluisteren','Écouter'));xb.setAttribute('aria-label',t('Wissen','Effacer'));
+    pb.onclick=()=>{speakStop();vPlay([k])};xb.onclick=async()=>{await vDel(k);renderVoiceEd()};
+    box.appendChild(row)});
+  box.scrollTop=top;
+}
+/** Cuts the silence before and after the voice, and keeps it as a small mono WAV that every device plays. */
+async function trimClip(blob){
+  try{const a=audio()||new (window.AudioContext||window.webkitAudioContext)();const buf=await new Promise((res,rej)=>{blob.arrayBuffer().then(ab=>a.decodeAudioData(ab,res,rej),rej)});
+    const ch=buf.getChannelData(0),sr=buf.sampleRate;let peak=0;for(let i=0;i<ch.length;i++)peak=Math.max(peak,Math.abs(ch[i]));if(peak<.01)return null;
+    const thr=Math.max(.012,peak*.08),win=Math.floor(sr*.02);let s=0,e=ch.length-1;
+    const loud=i=>{let m=0;for(let j=i;j<Math.min(ch.length,i+win);j++)m=Math.max(m,Math.abs(ch[j]));return m>thr};
+    while(s<ch.length&&!loud(s))s+=win;while(e>s&&!loud(Math.max(0,e-win)))e-=win;
+    s=Math.max(0,s-Math.floor(sr*.06));e=Math.min(ch.length,e+Math.floor(sr*.12));
+    const out=22050,step=sr/out,n=Math.max(1,Math.floor((e-s)/step)),gain=Math.min(3,.9/peak),pcm=new Int16Array(n);
+    for(let i=0;i<n;i++){const v=ch[Math.min(ch.length-1,s+Math.floor(i*step))]*gain,f=Math.min(1,i/(out*.01),(n-i)/(out*.02));pcm[i]=Math.max(-1,Math.min(1,v*f))*32767}
+    const h=new DataView(new ArrayBuffer(44)),w=(o,str)=>{for(let i=0;i<str.length;i++)h.setUint8(o+i,str.charCodeAt(i))};
+    w(0,'RIFF');h.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,out,true);h.setUint32(28,out*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n*2,true);
+    return new Blob([h.buffer,pcm.buffer],{type:'audio/wav'});
+  }catch(e){return blob}
+}
+async function recStart(k){
+  if(recNow)recStop();speakStop();
+  try{if(!VOICE.stream)VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){$('veSub').textContent=t('De microfoon is niet beschikbaar. Geef de app toegang in Instellingen.','Le micro n’est pas disponible. Autorise le micro pour l’app dans Réglages.');return}
+  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'],mime=window.MediaRecorder&&MediaRecorder.isTypeSupported?(types.find(m=>MediaRecorder.isTypeSupported(m))||''):'';
+  let mr;try{mr=new MediaRecorder(VOICE.stream,mime?{mimeType:mime}:undefined)}catch(e){$('veSub').textContent=t('Opnemen lukt niet op dit toestel.','L’enregistrement ne marche pas sur cet appareil.');return}
+  const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{if(chunks.length){const raw=new Blob(chunks,{type:mr.mimeType||mime||'audio/mp4'}),clip=await trimClip(raw);if(clip)await vPut(k,clip)}if(!$('voiceEd').hidden)renderVoiceEd()};
+  recNow={k,mr};mr.start();renderVoiceEd();
+}
+function recStop(){const r=recNow;recNow=null;if(r){try{r.mr.stop()}catch(e){}}}
 /* ========== Progress ========== */
 const todayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function dayStreak(p){let n=0;const d=new Date();if(!p.days.includes(todayKey(d)))d.setDate(d.getDate()-1);while(p.days.includes(todayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
@@ -3832,6 +4042,7 @@ function flashStatsDone(){const s=$('statsSub');s.textContent=t('Gewist.','Effac
 function posName(key){const [f,id]=key.split('-'),sl=FORMATS[f]&&FORMATS[f].slots.find(x=>x.id===id);return sl?`${roleName(sl)} (${f})`:key}
 function renderStats(){
   const P_=loadProgress(),p=P_.stats,box=$('statsBody');box.innerHTML='';
+  {const vc=document.createElement('div');vc.className='stat-card';vc.innerHTML='<h3></h3><p></p><button class="ce-btn primary" id="openVoiceEd"></button>';vc.querySelector('h3').textContent=t('Stem van de coach','Voix du coach');vc.querySelector('p').textContent=t('Neem de zinnen van het spel op met je eigen stem. Je kind hoort dan jou in plaats van een computerstem.','Enregistre les phrases du jeu avec ta propre voix. Ton enfant t’entendra toi au lieu d’une voix d’ordinateur.');const vb=vc.querySelector('button');vb.textContent=t('Mijn stem opnemen','Enregistrer ma voix');vb.onclick=()=>{show('voiceEd');renderVoiceEd()};box.appendChild(vc)}
   $('statsTitle').textContent=t('Ouders en coach','Parents et coach');$('statsSub').textContent=setup.name+(p.since?' · '+t('sinds ','depuis ')+p.since.split('-').reverse().join('/'):'');
   const card=title=>{const c=document.createElement('div');c.className='stat-card';const h=document.createElement('h3');h.textContent=title;c.appendChild(h);box.appendChild(c);return c};
   const pct=(a,b)=>b?clamp(Math.round(a/b*100),0,100):0;
@@ -4004,6 +4215,7 @@ $('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefau
 $('toFormat').onclick=()=>{if(commitName()){audio();goStep(2)}};
 $('toLevel').onclick=()=>{if(slotOf())goStep(4)};
 $('back').onclick=()=>goStep(setup.step-1);
+$('veBack').onclick=()=>{recStop();show('stats');renderStats()};
 $('ceBack').onclick=()=>{show('stats');renderStats()};
 $('switchPlayer').onclick=()=>goStep(0);
 $('newPlayer').onclick=()=>{audio();startNewPlayer();$('nameInput').focus()};
@@ -4011,7 +4223,7 @@ $('pickNl').onclick=()=>setLang('nl');$('pickFr').onclick=()=>setLang('fr');
 $('quit').onclick=()=>setPaused(true);
 $('pauseGo').onclick=()=>setPaused(false);
 $('pauseStop').onclick=()=>{setPaused(false);stopMatch()};
-const stopMatch=()=>{token++;GL_focus(null);coachRun++;$('coach').hidden=true;scripts.forEach(x=>x.res());scripts=[];GL.skillCam=false;if(me)me.skill=null;deciding=null;advance=null;clearTimeout(goTimer);tweens.forEach(x=>x.res());tweens=[];clearScene();try{speechSynthesis.cancel()}catch(e){}hideBanner();show('setup');goStep(4)};
+const stopMatch=()=>{token++;GL_focus(null);coachRun++;$('coach').hidden=true;scripts.forEach(x=>x.res());scripts=[];GL.skillCam=false;if(me)me.skill=null;deciding=null;advance=null;clearTimeout(goTimer);tweens.forEach(x=>x.res());tweens=[];clearScene();speakStop();hideBanner();show('setup');goStep(4)};
 $('rMenu').onclick=()=>{if(coachBack){coachBack=false;show('coachEd');renderCoachEditor();return}if(G.drill)levelTab='drill';const back=G.lv>=4;show('setup');goStep(back?4:3)};
 $('rAgain').onclick=()=>G.drill?startDrill(G.drill):startMatch(G.lv,G.opt);
 $('langNl').onclick=()=>setLang('nl');$('langFr').onclick=()=>setLang('fr');
@@ -4021,7 +4233,7 @@ $('tempoSlow').onclick=()=>setTempo('slow');$('tempoMatch').onclick=()=>setTempo
 let timeShift=0,lastRaw=0,paused=false;
 function setPaused(on){
   if(paused===on)return;paused=on;$('pause').hidden=!on;
-  if(on){try{speechSynthesis.cancel()}catch(e){}try{if(ac)ac.suspend()}catch(e){}}else{try{if(ac&&soundOn)ac.resume()}catch(e){}}
+  if(on){speakStop();try{if(ac)ac.suspend()}catch(e){}}else{try{if(ac&&soundOn)ac.resume()}catch(e){}}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('play').hidden)setPaused(true)});
 function frame(rawTs){
@@ -4035,7 +4247,7 @@ function frame(rawTs){
   if(!$('play').hidden&&cv.width>10&&us.length)draw();
   requestAnimationFrame(frame);
 }
-migratePlayers();
+migratePlayers();vLoad();
 function announceCoach(){const got=importFromHash();if(got){levelTab='coach';if(setup.step===4)renderLevels();const n=$('coachNote');n.textContent=t(`Nieuwe reeks van de coach: “${got.t||'Coach'}” (${got.q.length} situaties). Kies je speler: je vindt ze bij je matchen.`,`Nouvelle série du coach : « ${got.t||'Coach'} » (${got.q.length} situations). Choisis ton joueur : elle est dans tes défis.`);n.hidden=false}}
 announceCoach();addEventListener('hashchange',announceCoach);
 {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),alone=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);

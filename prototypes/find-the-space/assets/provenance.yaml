@@ -12,3 +12,8 @@
 - path: three-post.js        # copied from the project's assets/ so the page runs from this folder
   sha256: 7efef311a689705cf04356addb4ea9582bda4d577997757f05e7dc9ec749c874
   origin: licensed           # three.js post-processing add-ons (MIT licence), vendored
+- path: vendor/mocap.js          # motion-capture clips, made by tools/mocap-convert.py
+  sha256: 83ff932bdf813f1ea2241fc46c6c0637e7fd22c6457657257fe2dc592bd721d4
+  origin: cc0
+  source: https://opengameart.org/content/universal-animation-library
+  licence: CC0 1.0 (Universal Animation Library, Standard, by Quaternius)

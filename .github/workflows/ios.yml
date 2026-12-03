@@ -39,6 +39,8 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Add :UISupportedInterfaceOrientations array' "$PLIST"
           /usr/libexec/PlistBuddy -c 'Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait' "$PLIST"
           /usr/libexec/PlistBuddy -c 'Add :UIStatusBarHidden bool true' "$PLIST" || true
+          # The coach records his own voice for the game (parents' area)
+          /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string "Pour enregistrer la voix du coach dans le jeu. / Om de stem van de coach op te nemen."' "$PLIST" || true
           /usr/libexec/PlistBuddy -c 'Set :UIViewControllerBasedStatusBarAppearance false' "$PLIST" || \
             /usr/libexec/PlistBuddy -c 'Add :UIViewControllerBasedStatusBarAppearance bool false' "$PLIST"
 
