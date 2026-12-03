@@ -3,7 +3,7 @@
 src/game.html is what scripts/build-web.mjs turns into www/ for Capacitor. This:
   - drops the prototype-only head lines (doctype, charset, viewport: build-web adds its own),
   - inlines config.js as window.CONFIG and leaves the tweak panel (tune.js) out,
-  - copies vendor/mocap.js to assets/mocap.js (build-web copies it into www/vendor/).
+  - copies vendor/mocap.js, vendor/body.js and vendor/body/ to assets/ (build-web copies them into www/vendor/).
 Usage, from the project root: python -I tools/prototype-to-src.py
 """
 import shutil
@@ -34,4 +34,6 @@ open('src/game.html', 'wb').write(body.encode('utf-8'))
 
 mocap = open(PROTO + 'vendor/mocap.js', 'rb').read().decode('utf-8').replace('// PROTOTYPE - NOT FOR PRODUCTION\n', '')
 open('assets/mocap.js', 'wb').write(mocap.encode('utf-8'))
+shutil.copyfile(PROTO + 'vendor/body.js', 'assets/body.js')
+shutil.copytree(PROTO + 'vendor/body', 'assets/body', dirs_exist_ok=True)
 print('src/game.html', len(body), 'chars; assets/mocap.js', len(mocap), 'chars')

@@ -10,6 +10,7 @@
 <script src="three.min.js"></script>
 <script src="three-post.js"></script>
 <script src="vendor/mocap.js"></script>
+<script src="vendor/body.js"></script>
 <script src="config.js"></script>
 <script src="tune.js"></script>
 <style>
@@ -1812,6 +1813,7 @@ function animatePlayer(a,dt,ts,inMatch){
   mocApply(a,m,dt,ts,inMatch,H);
   m.root.visible=inMatch||!GL.showHero||a===GL.hero;
   m.root.position.set(a.x-50,j.rootY*H,a.y-70);m.root.rotation.y=m.yaw+j.rootYaw;
+  if(m.real)rbDrive(a,m);
 }
 /* ========== V2: real motion, captured on real people and retargeted onto our players ==========
    The clips are Quaternius' Universal Animation Library (CC0), in vendor/mocap.js. A hidden copy of
@@ -1888,6 +1890,129 @@ function mocApply(a,m,dt,ts,inMatch,H){
   set(m.pelvis,0);set(m.chest,1);
   [-1,1].forEach((sd,s)=>{const l=m.limbs[sd],o=2+s*5;set(l.arm,o);set(l.fore,o+1);set(l.leg,o+2);set(l.shin,o+3);set(l.ankle,o+4)});
   m.pelvis.position.y+=(.46*hy-m.pelvis.position.y)*W;
+}
+/* ========== V2: realistic player bodies ==========
+   The body is Quaternius' Universal Base Characters (Superhero male, CC0), in vendor/body.js with
+   its textures in vendor/body/. Our hand-built skeleton stays the driver of every motion (captured
+   running, kicks, tackles, dives, skills, celebrations); each frame the realistic body copies how far
+   each of its bones has turned, from a standing pose with the arms down. The kit is painted on the
+   body by height: boots, socks, shorts, shirt with short sleeves, and the number on the back. */
+const RB={ok:undefined};
+function rbInit(){
+  if(RB.ok!==undefined)return RB.ok;RB.ok=false;
+  try{
+    const D=window.BODY,T=GL.T;if(!D||!T)return false;
+    const dec=(s,A)=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new A(u.buffer)};
+    RB.geo={};
+    for(const k in D.meshes){const m=D.meshes[k],g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(dec(m.pos,Float32Array),3));g.setAttribute('normal',new T.BufferAttribute(dec(m.nor,Float32Array),3));
+      g.setAttribute('uv',new T.BufferAttribute(dec(m.uv,Float32Array),2));g.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(dec(m.si,Uint8Array)),4));
+      g.setAttribute('skinWeight',new T.BufferAttribute(dec(m.sw,Float32Array),4));g.setIndex(new T.BufferAttribute(dec(m.idx,Uint16Array),1));g.computeBoundingSphere();RB.geo[k]=g}
+    RB.ibm=dec(D.ibm,Float32Array);RB.bones=D.bones;
+    const L=new T.TextureLoader(),tex=(f,srgb)=>{const t=L.load('vendor/body/'+f);if(srgb)t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=4;return t};
+    RB.tex={skin:tex('skin_dark.jpg',1),normal:tex('skin_normal.jpg'),rough:tex('skin_rough.jpg'),hair1:tex('hair1.png',1),hair2:tex('hair2.png',1),eye:tex('eye.png',1)};
+    /* A rest skeleton, in the body's own space */
+    const sk=rbSkeleton(),W=sk.bones.map(b=>b.getWorldQuaternion(new T.Quaternion())),P=sk.bones.map(b=>b.getWorldPosition(new T.Vector3())),idx=n=>RB.bones.findIndex(b=>b.n===n);
+    RB.idx=idx;
+    /* Facing: toes must point to +Z like our players; which side is our sd=-1 (x<0) */
+    RB.flip=P[idx('ball_l')].z<P[idx('foot_l')].z;
+    const F=new T.Quaternion();if(RB.flip)F.setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);RB.F=F;RB.Fi=F.clone().invert();
+    const xl=P[idx('thigh_l')].x*(RB.flip?-1:1);RB.sideOfL=xl<0?-1:1;
+    /* Standing pose with the arms down: turn each upper arm, then each forearm, to hang straight */
+    const kids=i=>{const out=[];RB.bones.forEach((b,j)=>{let p=b.p;while(p>=0){if(p===i){out.push(j);break}p=RB.bones[p].p}});return out};
+    const down=new T.Vector3(0,-1,0),hang=(a,b)=>{const ia=idx(a),ib=idx(b),dir=P[ib].clone().sub(P[ia]).normalize();const out=new T.Vector3(Math.sign(P[ia].x)*.12,-1,0).normalize();const q=new T.Quaternion().setFromUnitVectors(dir,out);
+      [ia,...kids(ia)].forEach(j=>{W[j].premultiply(q);P[j].sub(P[ia]).applyQuaternion(q).add(P[ia])})};
+    ['l','r'].forEach(s=>{hang('upperarm_'+s,'lowerarm_'+s);hang('lowerarm_'+s,'hand_'+s)});
+    void down;RB.ref=W;RB.pelvisRest=sk.bones[idx('pelvis')].position.clone();
+    RB.height=P[idx('Head')].y+.12;
+    /* Average brightness of the skin texture, to tint it to any skin tone */
+    RB.skinLum=.214; /* measured: mean linear brightness of skin_dark.jpg */
+    RB.ok=true;
+  }catch(e){RB.ok=false}
+  return RB.ok;
+}
+function rbSkeleton(){
+  const T=GL.T,bones=RB.bones.map(b=>{const o=new T.Bone();o.name=b.n;o.position.fromArray(b.t);o.quaternion.fromArray(b.r);o.scale.fromArray(b.s);return o});
+  RB.bones.forEach((b,i)=>{if(b.p>=0)bones[b.p].add(bones[i])});
+  const inv=RB.bones.map((_,i)=>new T.Matrix4().fromArray(RB.ibm,i*16)),root=new T.Group();root.add(bones[0]);root.updateMatrixWorld(true);
+  return{bones,root,skel:new T.Skeleton(bones,inv)};
+}
+/** The body's material: skin texture tinted to the player's skin, the kit painted by height. */
+function rbMat(key,o){
+  return mat('rb'+key,()=>{const T=GL.T,C=h=>new T.Color(h).convertSRGBToLinear();
+    const m=new T.MeshStandardMaterial({map:RB.tex.skin,normalMap:RB.tex.normal,roughnessMap:RB.tex.rough,skinning:true,roughness:1,metalness:0,envMapIntensity:.5});
+    const U={uSkin:{value:C(o.skin)},uShirt:{value:C(o.shirt)},uShirtHi:{value:C(o.hi)},uStripe:{value:C(o.stripe||o.shirt)},uHasStripe:{value:o.stripe?1:0},uShorts:{value:C(o.shorts)},uSock:{value:C(o.sock)},uBand:{value:C(o.band)},uBoot:{value:C(o.boot)},uLum:{value:RB.skinLum},uNum:{value:o.num},uFlip:{value:RB.flip?-1:1},uGlove:{value:o.gk?1:0}};
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader='varying vec3 vBP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;');
+      sh.fragmentShader='varying vec3 vBP;uniform vec3 uSkin,uShirt,uShirtHi,uStripe,uShorts,uSock,uBand,uBoot;uniform float uHasStripe,uLum,uFlip,uGlove;uniform sampler2D uNum;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>',`#include <map_fragment>
+float y=vBP.y,ax=abs(vBP.x),zb=vBP.z*uFlip;
+float lum=dot(diffuseColor.rgb,vec3(.299,.587,.114));vec3 skin=uSkin*clamp(lum/uLum,.62,1.3);
+vec3 col=skin;float cloth=0.;
+bool arm=ax>.2&&y>.85&&y<1.5;
+if(y<.105){col=uBoot;cloth=1.;}
+else if(y<.5&&!arm){col=y>.45?uBand:uSock;cloth=1.;}
+else if(y<.99&&!arm){col=uShorts;cloth=1.;}
+else if(y<1.5&&(ax<.24||(arm&&y>1.26&&ax<.42))){
+  col=mix(uShirt,uShirtHi,smoothstep(.0,.2,vBP.x*uFlip)*.35);
+  if(uHasStripe>.5&&ax<.035)col=uStripe;
+  if(y>1.44&&ax<.1)col=uShirtHi;
+  vec2 nu=vec2((vBP.x*uFlip*-1.+.12)/.24,1.-(y-1.13)/.22);
+  if(zb<-.02&&nu.x>0.&&nu.x<1.&&nu.y>0.&&nu.y<1.){vec4 n=texture2D(uNum,nu);col=mix(col,n.rgb,n.a);}
+  cloth=1.;}
+else if(uGlove>.5&&arm&&y<1.0&&ax>.5){col=vec3(.9);cloth=1.;}
+diffuseColor.rgb=col;`)
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.78,cloth);')
+        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),cloth*.7));');
+    };
+    m.customProgramCacheKey=()=>'rb';return m});
+}
+/** Number texture for the back of the shirt. */
+function rbNumTex(no,color){
+  return GL.tex.get('rbn'+no+color)||(()=>{const t=canvasTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.font='italic 800 112px "Barlow Condensed","Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='rgba(0,0,0,.55)';g.strokeText(no,w/2,h*.56);g.fillStyle=color;g.fillText(no,w/2,h*.56)});t.flipY=true;GL.tex.set('rbn'+no+color,t);return t})();
+}
+/** Dresses one player in the realistic body; the old body is hidden but its bones keep driving. */
+function rbBuild(a,m,o){
+  if(tune.body!=='real'||!rbInit())return;
+  const T=GL.T,{bones,root,skel}=rbSkeleton(),holder=new T.Group();holder.add(root);
+  if(RB.flip)holder.rotation.y=Math.PI;
+  const s=.99/RB.height;holder.scale.setScalar(s);
+  const body=new T.SkinnedMesh(RB.geo.MI_Superhero_Male,rbMat(o.key,o));
+  const mats=[body];
+  {const ey=new T.SkinnedMesh(RB.geo.MI_Eyes,mat('rbEye',()=>new T.MeshStandardMaterial({map:RB.tex.eye,skinning:true,roughness:.3})));mats.push(ey)}
+  const hairM=(tx,c)=>mat('rbHair'+tx+c,()=>new T.MeshStandardMaterial({map:RB.tex[tx],color:new T.Color(c).convertSRGBToLinear().multiplyScalar(2.2),skinning:true,roughness:.7,alphaTest:.45,side:T.DoubleSide}));
+  mats.push(new T.SkinnedMesh(RB.geo.MI_Hair_1,hairM('hair1',o.hair)));
+  const style=[ 'Hair_Buzzed','Hair_SimpleParted','Hair_Buzzed','Hair_SimpleParted','Hair_SimpleParted'][o.hs||0];
+  mats.push(new T.SkinnedMesh(RB.geo[style],hairM(style==='Hair_Buzzed'?'hair2':'hair1',o.hair)));
+  mats.forEach(x=>{x.castShadow=true;x.frustumCulled=false;holder.add(x);x.bind(skel)});
+  body.material.userData.num=o.num;
+  m.root.add(holder);
+  m.old.forEach(x=>{x.visible=false});
+  m.real={bones,holder,byName:Object.fromEntries(bones.map((b,i)=>[b.n||b.name,i]))};
+}
+const RB_DRIVE=[['pelvis','p'],['spine_01','pc',.35],['spine_02','pc',.7],['spine_03','c'],['neck_01','ch',.5],['Head','h'],['clavicle_l','c'],['clavicle_r','c'],
+  ['upperarm_X','arm'],['lowerarm_X','fore'],['hand_X','fore'],['thigh_X','leg'],['calf_X','shin'],['foot_X','ankle'],['ball_X','ankle']];
+function rbDrive(a,m){
+  const r=m.real;if(!r)return;const T=GL.T,Q=RB.q||(RB.q={p:new T.Quaternion(),c:new T.Quaternion(),h:new T.Quaternion(),t:new T.Quaternion(),w:RB.bones.map(()=>new T.Quaternion()),side:{}});
+  /* Our skeleton's world turns, relative to the player's root */
+  Q.p.copy(m.pelvis.quaternion);Q.c.copy(Q.p).multiply(m.chest.quaternion);Q.h.copy(Q.c).multiply(m.headG.quaternion);
+  const L={};[-1,1].forEach(sd=>{const l=m.limbs[sd],arm=Q.c.clone().multiply(l.arm.quaternion),fore=arm.clone().multiply(l.fore.quaternion),leg=Q.p.clone().multiply(l.leg.quaternion),shin=leg.clone().multiply(l.shin.quaternion),ankle=shin.clone().multiply(l.ankle.quaternion);L[sd]={arm,fore,leg,shin,ankle}});
+  const want={};
+  RB_DRIVE.forEach(([n,src,f])=>{
+    const names=n.includes('_X')?[[n.replace('_X','_l'),RB.sideOfL],[n.replace('_X','_r'),-RB.sideOfL]]:[[n,0]];
+    names.forEach(([nm,sd])=>{let D;
+      if(src==='p')D=Q.p;else if(src==='c')D=Q.c;else if(src==='h')D=Q.h;else if(src==='pc')D=Q.p.clone().slerp(Q.c,f);else if(src==='ch')D=Q.c.clone().slerp(Q.h,f);else D=L[sd][src];
+      want[RB.idx(nm)]=D});
+  });
+  const W=Q.w;
+  RB.bones.forEach((b,i)=>{const bone=r.bones[i];
+    if(want[i]){W[i].copy(RB.Fi).multiply(want[i]).multiply(RB.F).multiply(RB.ref[i]);
+      if(b.p>=0)bone.quaternion.copy(W[b.p]).invert().multiply(W[i]);else bone.quaternion.copy(W[i])}
+    else{bone.quaternion.fromArray(b.r);W[i].copy(b.p>=0?W[b.p]:Q.t.identity()).multiply(bone.quaternion)}
+    if(b.p<0&&b.n==='root'){/* root keeps its rest turn */}
+  });
+  /* Hips rise and fall with ours */
+  const pv=r.bones[RB.idx('pelvis')],k=m.pelvis.position.y/.46;pv.position.set(RB.pelvisRest.x,RB.pelvisRest.y,RB.pelvisRest.z*k);
 }
 function applyAction(a,T,ts){
   const act=a.act;
@@ -2063,10 +2188,13 @@ function buildPlayer(a){
     if(hs!==3){GL.hairGeos=GL.hairGeos||{};const hg2=GL.hairGeos[hs]||(GL.hairGeos[hs]=skinPart(geo.hairCap,headG,partM(headG,0,.002,0,{sx:hs===1?1.03:1,sy:hs===1?1.1:hs===2?.985:1.03,sz:hs===1?1.03:1})));extra.push(new T.SkinnedMesh(hg2,hairMat(hairC)))}
   }
   [body,shirt,...extra].forEach(o=>{o.castShadow=true;o.frustumCulled=false;root.add(o);o.bind(skeleton,new T.Matrix4())});
+  const oldMeshes=[body,shirt,...extra];
   headG.scale.setScalar(.84);headG.position.y-=.012;
   const sc=PLAYER_H*FORMATS[setup.fmt].size*(a.me?1.12:1);root.scale.set(sc,sc,sc);
   GL.scene.add(root);
   a.model={root,pelvis,chest,limbs,headG,yaw:a.team==='us'?Math.PI:0,j:{hipX:[-.2,-.2],hipZ:[0,0],hipRot:[0,0],chestX:0,knee:[.3,.3],ankle:[.1,.1],armX:[0,0],armZ:[-.17,.17],elbow:[-.3,-.3],pelYaw:0,chestYaw:0,leanX:.06,leanZ:0,headX:0,rootY:0,rootYaw:0}};
+  a.model.old=oldMeshes;
+  {const hx=x=>typeof x==='number'?'#'+x.toString(16).padStart(6,'0'):x;rbBuild(a,a.model,{key:[main,hi,stripe,shortsC,sockC,bootC,a.skin,a.no].join('|'),skin:a.skin,shirt:main,hi,stripe,shorts:hx(shortsC),sock:hx(sockC),band:us_&&!gk?kit.main:main,boot:hx(bootC),hair:hx(hairC),hs,gk,num:rbNumTex(a.no,gk||!us_?'#ffffff':'#141822')})}
   a.sp=0;a.phase=a.no*1.7;
 }
 function GL_syncTeams(){
@@ -2074,6 +2202,9 @@ function GL_syncTeams(){
   GL.models.forEach(a=>{if(a.model)GL.scene.remove(a.model.root)});
   /* Shirts carry their kit in their key, so old ones can go */
   GL.models=[...us,...them];GL.models.forEach(buildPlayer);buildPitch();
+  /* Building and first drawing new players is a one-off hitch: do not mistake it for a slow device */
+  try{GL.r.compile(GL.scene,GL.cam)}catch(e){}
+  GL.adaptAfter=performance.now()+4000;GL.frames=0;GL.frameSum=0;
 }
 function GL_resize(){
   if(!GL.on)return;
@@ -2190,7 +2321,7 @@ function GL_render(ts){
   GL.frames++;GL.frameSum=(GL.frameSum||0)+rawDt;
   if(GL.frames>=60){
     const avg=GL.frameSum/GL.frames;GL.frames=0;GL.frameSum=0;GL.fps=1/avg;
-    if(avg>.0215&&!window.__noAdapt&&GL.stage<4){GL.stage++;GL.checkAt=clock+1200;
+    if(avg>.0215&&!window.__noAdapt&&GL.stage<4&&!(GL.adaptAfter>performance.now())){GL.stage++;GL.checkAt=clock+1200;
       if(GL.stage===1&&GL.pixel>1.5){GL.pixel=1.5;GL.r.setPixelRatio(GL.pixel);GL_resize()}
       else if(GL.stage===2&&GL.bloom)GL.bloom.enabled=false;
       else if(GL.stage===3&&GL.blades){GL.blades.visible=false;if(GL.cones)GL.cones.visible=false}
