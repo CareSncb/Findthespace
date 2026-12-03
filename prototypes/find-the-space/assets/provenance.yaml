@@ -52,3 +52,8 @@
   origin: cc0
   source: https://quaternius.itch.io/universal-base-characters
   licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/skin_light.jpg
+  sha256: bc1c57c70e5d7dd5980bc9561298ba721be97919a4fdb7e56821402bd76cc186
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); shrunk by tools/body-textures.ps1
