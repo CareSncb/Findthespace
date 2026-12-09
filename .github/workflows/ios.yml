@@ -39,6 +39,9 @@ jobs:
           TEMPLATE_DIR="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$TEMPLATE_DIR"
           cp -R "$RUNNER_TEMP/godot/templates/templates/." "$TEMPLATE_DIR/"
+          echo "Installed export templates:"
+          ls -lh "$TEMPLATE_DIR"
+          test -s "$TEMPLATE_DIR/ios.zip"
 
       - name: Import Godot project
         run: godot --headless --editor --path . --import --quit
