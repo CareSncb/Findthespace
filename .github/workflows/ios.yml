@@ -46,7 +46,7 @@ jobs:
       - name: Export iOS Xcode project
         run: |
           mkdir -p build/ios
-          godot --headless --path . --export-release "iOS iPhone" build/ios/FindTheSpace.zip
+          godot --headless --path . --verbose --export-release "iOS iPhone" build/ios/FindTheSpace.zip
           mkdir -p build/ios/project
           unzip -q build/ios/FindTheSpace.zip -d build/ios/project
 

@@ -25,6 +25,7 @@ var _progress: ProgressBar
 var _round_label: Label
 var _score_label: Label
 var _prompt: Label
+var _feedback_panel: PanelContainer
 var _feedback: Label
 
 func configure(session_data: SessionData) -> void:
@@ -111,21 +112,21 @@ func _build_interface() -> void:
 	instruction.add_theme_color_override("font_color", Color("#e9f2ff"))
 	header.add_child(instruction)
 
-	var feedback_panel := PanelContainer.new()
-	feedback_panel.anchor_left = 0.04
-	feedback_panel.anchor_top = 1.0
-	feedback_panel.anchor_right = 0.96
-	feedback_panel.anchor_bottom = 1.0
-	feedback_panel.offset_top = -76.0
-	feedback_panel.offset_bottom = -18.0
+	_feedback_panel = PanelContainer.new()
+	_feedback_panel.anchor_left = 0.04
+	_feedback_panel.anchor_top = 1.0
+	_feedback_panel.anchor_right = 0.96
+	_feedback_panel.anchor_bottom = 1.0
+	_feedback_panel.offset_top = -76.0
+	_feedback_panel.offset_bottom = -18.0
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.04, 0.09, 0.15, 0.84)
 	panel_style.border_color = Color("#f4bd4f")
 	panel_style.set_border_width_all(1)
 	panel_style.set_corner_radius_all(14)
-	feedback_panel.add_theme_stylebox_override("panel", panel_style)
-	feedback_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(feedback_panel)
+	_feedback_panel.add_theme_stylebox_override("panel", panel_style)
+	_feedback_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_feedback_panel)
 	_feedback = Label.new()
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

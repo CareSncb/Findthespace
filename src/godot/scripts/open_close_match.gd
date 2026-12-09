@@ -318,7 +318,7 @@ func _answer(action: String) -> void:
 	var correct := action == expected_action
 	if correct:
 		_correct_count += 1
-	_feedback_title.text = Localization.text("correct", _session.language)
+		_feedback_title.text = Localization.text("correct", _session.language)
 		_feedback_title.add_theme_color_override("font_color", Color("#9bf0b1"))
 	else:
 		_feedback_title.text = Localization.text("too_late" if action.is_empty() else "try_again", _session.language)

@@ -181,7 +181,8 @@ func _format_index(team_size: int) -> int:
 			return 1
 		11:
 			return 2
-		return 0
+		_:
+			return 0
 
 func _update_positions() -> void:
 	if _position_picker == null:
