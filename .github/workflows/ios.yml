@@ -27,7 +27,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot/Godot.zip" -d "$RUNNER_TEMP/godot"
           xattr -cr "$RUNNER_TEMP/godot/Godot.app"
           echo "$RUNNER_TEMP/godot/Godot.app/Contents/MacOS" >> "$GITHUB_PATH"
-          godot --version
+          "$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" --version
 
       - name: Install pinned Godot export templates
         shell: bash
