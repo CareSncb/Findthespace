@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IOS_PROJECT="$(find build/ios/project -maxdepth 3 -name '*.xcodeproj' -print -quit)"
+          IOS_PROJECT="$(find build/ios -maxdepth 2 -name '*.xcodeproj' -print -quit)"
           if [[ -z "$IOS_PROJECT" ]]; then
             echo "Godot export did not contain an Xcode project."
             exit 1
