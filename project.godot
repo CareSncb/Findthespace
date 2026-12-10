@@ -1,0 +1,14 @@
+config_version=5
+
+[application]
+
+config/name="FindTheSpace"
+config/icon="res://assets/icon-1024.png"
+config/features=PackedStringArray("4.7", "Mobile")
+run/main_scene="res://src/godot/scenes/main.tscn"
+run/max_fps=60
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

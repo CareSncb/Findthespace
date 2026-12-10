@@ -1,0 +1,15 @@
+node_modules/
+www/
+ios/
+build/
+Payload/
+*.ipa
+package-lock.json
+
+# Godot editor cache; keep class registry available on a clean CI checkout.
+**/.godot/*
+!**/.godot/global_script_class_cache.cfg
+
+# This preset contains no signing credentials and is required by CI.
+export_presets.cfg
+!/export_presets.cfg
