@@ -83,6 +83,11 @@ jobs:
           fi
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
+          # Ad-hoc signature (no certificate): signing services such as
+          # Signulous or ESign then find a code signature to replace.
+          APP_IN_PAYLOAD="Payload/$(basename "$APP_PATH")"
+          codesign --force --deep --sign - --timestamp=none "$APP_IN_PAYLOAD"
+          codesign --verify --deep --verbose=2 "$APP_IN_PAYLOAD"
           zip -qry FindTheSpace-unsigned.ipa Payload
           ls -lh FindTheSpace-unsigned.ipa
 
