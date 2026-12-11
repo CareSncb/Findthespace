@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "about": "Football moves as key poses. Bones take character-space Euler degrees [x, y, z] (see SkeletonPoser): legs/arms hang, x<0 swings them forward, z>0 moves their end toward the character's left (+X); spine/head point up, x>0 bends forward, z>0 tilts toward the right. y>0 turns left. A bone without a value follows its parent. 'pelvis' is a shift in metres [left, up, forward]. 'contact' is the time (s) the ball is touched. Rebuild with tools/dev/build_animation_library.gd.",
+  "poses": {
+    "ready": {"pelvis": [0, -0.03, 0], "bones": {
+      "spine_01": [6, 0, 0], "spine_02": [4, 0, 0], "Head": [-6, 0, 0],
+      "upperarm_l": [-10, 0, 8], "upperarm_r": [-10, 0, -8], "lowerarm_l": [-45, 0, 0], "lowerarm_r": [-45, 0, 0],
+      "thigh_l": [-20, 0, 0], "calf_l": [10, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-20, 0, 0], "calf_r": [10, 0, 0], "foot_r": [0, 0, 0]}},
+
+    "turn_plant": {"pelvis": [0, -0.07, 0], "bones": {
+      "pelvis": [4, 25, 0], "spine_01": [8, 30, -12], "spine_02": [6, 35, -8], "Head": [-4, 40, 0],
+      "upperarm_l": [10, 25, 40], "upperarm_r": [-30, 25, -25], "lowerarm_l": [-50, 25, 30], "lowerarm_r": [-70, 25, 0],
+      "thigh_l": [-35, 25, 8], "calf_l": [5, 25, 8], "foot_l": [0, 25, 0],
+      "thigh_r": [10, 25, -14], "calf_r": [40, 25, -14], "foot_r": [25, 25, 0]}},
+
+    "control_cushion": {"pelvis": [0, -0.05, 0], "bones": {
+      "spine_01": [8, 0, 0], "spine_02": [10, 0, 0], "Head": [22, 0, 0],
+      "upperarm_l": [-5, 0, 38], "upperarm_r": [-5, 0, -38], "lowerarm_l": [-30, 0, 30], "lowerarm_r": [-30, 0, -30],
+      "thigh_l": [-12, 0, 0], "calf_l": [8, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-48, -10, 0], "calf_r": [8, -10, 0], "foot_r": [0, -35, 0]}},
+
+    "pass_backswing": {"pelvis": [0, -0.04, 0], "bones": {
+      "pelvis": [0, -10, 0], "spine_01": [6, -10, 0], "spine_02": [8, -12, 0], "Head": [16, 8, 0],
+      "upperarm_l": [-28, 0, 24], "upperarm_r": [18, 0, -28], "lowerarm_l": [-60, 0, 10], "lowerarm_r": [-30, 0, 0],
+      "thigh_l": [-18, 0, 0], "calf_l": [10, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [18, -10, 0], "calf_r": [60, -10, 0], "foot_r": [10, -65, 0]}},
+    "pass_contact": {"pelvis": [0, -0.04, 0.02], "bones": {
+      "pelvis": [0, 15, 0], "spine_01": [6, 15, 0], "spine_02": [10, 15, 0], "Head": [20, -5, 0],
+      "upperarm_l": [10, 0, 30], "upperarm_r": [-25, 0, -22], "lowerarm_l": [-30, 0, 20], "lowerarm_r": [-60, 0, 0],
+      "thigh_l": [-14, 0, 0], "calf_l": [12, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-35, 20, 0], "calf_r": [-28, 20, 0], "foot_r": [0, -72, 0]}},
+    "pass_follow": {"pelvis": [0, -0.02, 0.04], "bones": {
+      "pelvis": [0, 22, 0], "spine_01": [4, 22, 0], "spine_02": [6, 22, 0], "Head": [12, -10, 0],
+      "upperarm_l": [15, 0, 34], "upperarm_r": [-35, 0, -20], "lowerarm_l": [-20, 0, 20], "lowerarm_r": [-70, 0, 0],
+      "thigh_l": [-8, 0, 0], "calf_l": [10, 0, 0], "foot_l": [10, 0, 0],
+      "thigh_r": [-52, 26, 0], "calf_r": [-40, 26, 0], "foot_r": [-10, -60, 0]}},
+
+    "shot_windup": {"pelvis": [0, -0.05, 0], "bones": {
+      "pelvis": [0, -15, 0], "spine_01": [-6, -15, 0], "spine_02": [-4, -18, 0], "Head": [14, 10, 0],
+      "upperarm_l": [-40, 0, 55], "upperarm_r": [22, 0, -45], "lowerarm_l": [-60, 0, 35], "lowerarm_r": [-20, 0, -30],
+      "thigh_l": [-20, 0, 0], "calf_l": [10, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [26, 0, 0], "calf_r": [96, 0, 0], "foot_r": [136, 0, 0]}},
+    "shot_strike": {"pelvis": [0, -0.04, 0.04], "bones": {
+      "pelvis": [0, 10, 0], "spine_01": [10, 10, 0], "spine_02": [16, 10, 0], "Head": [24, -5, 0],
+      "upperarm_l": [10, 0, 62], "upperarm_r": [-32, 0, -42], "lowerarm_l": [-20, 0, 50], "lowerarm_r": [-60, 0, -20],
+      "thigh_l": [-16, 0, 0], "calf_l": [12, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-50, 0, 0], "calf_r": [-36, 0, 0], "foot_r": [14, 0, 0]}},
+    "shot_follow": {"pelvis": [0, 0.04, 0.06], "bones": {
+      "pelvis": [0, 12, 0], "spine_01": [2, 12, 0], "spine_02": [4, 14, 0], "Head": [8, -6, 0],
+      "upperarm_l": [-20, 0, 72], "upperarm_r": [-62, 0, -30], "lowerarm_l": [-40, 0, 60], "lowerarm_r": [-90, 0, -10],
+      "thigh_l": [-4, 0, 0], "calf_l": [6, 0, 0], "foot_l": [34, 0, 0],
+      "thigh_r": [-96, 10, 0], "calf_r": [-90, 10, 0], "foot_r": [-58, 0, 0]}},
+
+    "header_load": {"pelvis": [0, -0.13, 0], "bones": {
+      "spine_01": [14, 0, 0], "spine_02": [14, 0, 0], "Head": [-14, 0, 0],
+      "upperarm_l": [34, 0, 14], "upperarm_r": [34, 0, -14], "lowerarm_l": [-20, 0, 0], "lowerarm_r": [-20, 0, 0],
+      "thigh_l": [-52, 0, 4], "calf_l": [28, 0, 4], "foot_l": [0, 0, 0],
+      "thigh_r": [-52, 0, -4], "calf_r": [28, 0, -4], "foot_r": [0, 0, 0]}},
+    "header_rise": {"pelvis": [0, 0.36, 0], "bones": {
+      "spine_01": [-14, 0, 0], "spine_02": [-16, 0, 0], "Head": [-24, 0, 0],
+      "upperarm_l": [-95, 0, 28], "upperarm_r": [-95, 0, -28], "lowerarm_l": [-120, 0, 20], "lowerarm_r": [-120, 0, -20],
+      "thigh_l": [8, 0, 3], "calf_l": [30, 0, 3], "foot_l": [44, 0, 0],
+      "thigh_r": [12, 0, -3], "calf_r": [40, 0, -3], "foot_r": [50, 0, 0]}},
+    "header_snap": {"pelvis": [0, 0.42, 0.06], "bones": {
+      "spine_01": [10, 0, 0], "spine_02": [20, 0, 0], "Head": [34, 0, 0],
+      "upperarm_l": [-60, 0, 42], "upperarm_r": [-60, 0, -42], "lowerarm_l": [-80, 0, 40], "lowerarm_r": [-80, 0, -40],
+      "thigh_l": [-10, 0, 3], "calf_l": [20, 0, 3], "foot_l": [40, 0, 0],
+      "thigh_r": [-4, 0, -3], "calf_r": [30, 0, -3], "foot_r": [44, 0, 0]}},
+    "header_land": {"pelvis": [0, -0.09, 0.08], "bones": {
+      "spine_01": [12, 0, 0], "spine_02": [10, 0, 0], "Head": [0, 0, 0],
+      "upperarm_l": [-20, 0, 30], "upperarm_r": [-20, 0, -30], "lowerarm_l": [-50, 0, 20], "lowerarm_r": [-50, 0, -20],
+      "thigh_l": [-36, 0, 4], "calf_l": [18, 0, 4], "foot_l": [0, 0, 0],
+      "thigh_r": [-36, 0, -4], "calf_r": [18, 0, -4], "foot_r": [0, 0, 0]}},
+
+    "tackle_drop": {"pelvis": [0, -0.42, 0.18], "bones": {
+      "pelvis": [-18, 0, 0], "spine_01": [-28, 0, 0], "spine_02": [-24, 0, 0], "Head": [12, 0, 0],
+      "upperarm_l": [12, 0, 48], "upperarm_r": [-34, 0, -62], "lowerarm_l": [0, 0, 40], "lowerarm_r": [-60, 0, -50],
+      "thigh_l": [-74, 0, 0], "calf_l": [-80, 0, 0], "foot_l": [-20, 0, 0],
+      "thigh_r": [-26, 0, -8], "calf_r": [76, 0, -8], "foot_r": [96, 0, 0]}},
+    "tackle_slide": {"pelvis": [0, -0.56, 0.4], "bones": {
+      "pelvis": [-26, 0, 0], "spine_01": [-36, 0, 0], "spine_02": [-32, 0, 0], "Head": [16, 0, 0],
+      "upperarm_l": [20, 0, 50], "upperarm_r": [-40, 0, -70], "lowerarm_l": [10, 0, 45], "lowerarm_r": [-70, 0, -60],
+      "thigh_l": [-84, 0, 0], "calf_l": [-88, 0, 0], "foot_l": [-30, 0, 0],
+      "thigh_r": [-30, 0, -10], "calf_r": [84, 0, -10], "foot_r": [100, 0, 0]}},
+    "tackle_rise": {"pelvis": [0, -0.34, 0.45], "bones": {
+      "spine_01": [14, 0, 0], "spine_02": [10, 0, 0], "Head": [-8, 0, 0],
+      "upperarm_l": [-30, 0, 30], "upperarm_r": [-30, 0, -30], "lowerarm_l": [-70, 0, 10], "lowerarm_r": [-70, 0, -10],
+      "thigh_l": [-84, 0, 6], "calf_l": [0, 0, 6], "foot_l": [0, 0, 0],
+      "thigh_r": [0, 0, -6], "calf_r": [88, 0, -6], "foot_r": [80, 0, 0]}},
+
+    "save_set": {"pelvis": [0, -0.16, 0], "bones": {
+      "spine_01": [16, 0, 0], "spine_02": [12, 0, 0], "Head": [-18, 0, 0],
+      "upperarm_l": [-58, 0, 26], "upperarm_r": [-58, 0, -26], "lowerarm_l": [-110, 0, 10], "lowerarm_r": [-110, 0, -10],
+      "thigh_l": [-42, 0, 12], "calf_l": [24, 0, 12], "foot_l": [0, 0, 0],
+      "thigh_r": [-42, 0, -12], "calf_r": [24, 0, -12], "foot_r": [0, 0, 0]}},
+    "save_push": {"pelvis": [0.22, 0.12, 0], "bones": {
+      "pelvis": [0, 0, -38], "Head": [0, 0, -10],
+      "upperarm_l": [0, 0, 140], "upperarm_r": [-10, 0, 140], "lowerarm_l": [0, 0, 140], "lowerarm_r": [-10, 0, 140],
+      "thigh_l": [-14, 0, -28], "calf_l": [10, 0, -28], "foot_l": [0, 0, -20],
+      "thigh_r": [8, 0, -52], "calf_r": [20, 0, -52], "foot_r": [30, 0, -40]}},
+    "save_flight": {"pelvis": [0.95, 0.42, 0], "bones": {
+      "pelvis": [0, 0, -80], "Head": [-10, 0, -80],
+      "upperarm_l": [-6, 0, 100], "upperarm_r": [-16, 0, 100], "lowerarm_l": [-6, 0, 100], "lowerarm_r": [-16, 0, 100],
+      "thigh_l": [-4, 0, -74], "calf_l": [10, 0, -74], "foot_l": [20, 0, -74],
+      "thigh_r": [12, 0, -88], "calf_r": [20, 0, -88], "foot_r": [30, 0, -88]}},
+    "save_land": {"pelvis": [1.15, -0.56, 0], "bones": {
+      "pelvis": [0, 0, -86], "Head": [-6, 0, -76],
+      "upperarm_l": [-10, 0, 96], "upperarm_r": [-20, 0, 92], "lowerarm_l": [-30, 0, 96], "lowerarm_r": [-60, 0, 92],
+      "thigh_l": [-30, 0, -86], "calf_l": [30, 0, -86], "foot_l": [30, 0, -86],
+      "thigh_r": [0, 0, -90], "calf_r": [10, 0, -90], "foot_r": [20, 0, -90]}},
+
+    "hit_recoil": {"pelvis": [0, -0.05, -0.1], "bones": {
+      "spine_01": [-20, 0, 8], "spine_02": [-16, 0, 6], "Head": [-26, 0, 12],
+      "upperarm_l": [-50, 0, 72], "upperarm_r": [-30, 0, -82], "lowerarm_l": [-90, 0, 60], "lowerarm_r": [-60, 0, -70],
+      "thigh_l": [20, 0, 0], "calf_l": [32, 0, 0], "foot_l": [20, 0, 0],
+      "thigh_r": [-26, 0, 0], "calf_r": [0, 0, 0], "foot_r": [0, 0, 0]}},
+    "hit_stumble": {"pelvis": [0, -0.13, 0.06], "bones": {
+      "spine_01": [24, 0, -4], "spine_02": [22, 0, -4], "Head": [16, 0, 0],
+      "upperarm_l": [-62, 0, 22], "upperarm_r": [-58, 0, -24], "lowerarm_l": [-80, 0, 10], "lowerarm_r": [-80, 0, -10],
+      "thigh_l": [16, 0, 0], "calf_l": [42, 0, 0], "foot_l": [30, 0, 0],
+      "thigh_r": [-46, 0, 0], "calf_r": [10, 0, 0], "foot_r": [0, 0, 0]}},
+
+    "cele_crouch": {"pelvis": [0, -0.16, 0], "bones": {
+      "spine_01": [14, 0, 0], "spine_02": [10, 0, 0], "Head": [-10, 0, 0],
+      "upperarm_l": [36, 0, 12], "upperarm_r": [36, 0, -12], "lowerarm_l": [-10, 0, 0], "lowerarm_r": [-10, 0, 0],
+      "thigh_l": [-46, 0, 6], "calf_l": [30, 0, 6], "foot_l": [0, 0, 0],
+      "thigh_r": [-46, 0, -6], "calf_r": [30, 0, -6], "foot_r": [0, 0, 0]}},
+    "cele_jump": {"pelvis": [0, 0.46, 0], "bones": {
+      "spine_01": [-8, 0, 0], "spine_02": [-12, 0, 0], "Head": [-18, 0, 0],
+      "upperarm_l": [-10, 0, 148], "upperarm_r": [-10, 0, -148], "lowerarm_l": [-20, 0, 160], "lowerarm_r": [-20, 0, -160],
+      "thigh_l": [10, 0, 6], "calf_l": [44, 0, 6], "foot_l": [56, 0, 0],
+      "thigh_r": [-30, 0, -6], "calf_r": [60, 0, -6], "foot_r": [60, 0, 0]}},
+    "cele_land": {"pelvis": [0, -0.09, 0], "bones": {
+      "spine_01": [8, 0, 0], "spine_02": [2, 0, 0], "Head": [-14, 0, 0],
+      "upperarm_l": [-10, 0, 140], "upperarm_r": [-10, 0, -140], "lowerarm_l": [-20, 0, 150], "lowerarm_r": [-20, 0, -150],
+      "thigh_l": [-28, 0, 8], "calf_l": [16, 0, 8], "foot_l": [0, 0, 0],
+      "thigh_r": [-28, 0, -8], "calf_r": [16, 0, -8], "foot_r": [0, 0, 0]}},
+    "cele_fist": {"pelvis": [0, -0.06, 0], "bones": {
+      "spine_01": [10, 0, 4], "spine_02": [12, 0, 6], "Head": [8, 0, 0],
+      "upperarm_l": [-6, 0, 26], "upperarm_r": [-24, 0, -36], "lowerarm_l": [-30, 0, 20], "lowerarm_r": [-168, 0, -20],
+      "thigh_l": [-14, 0, 12], "calf_l": [8, 0, 12], "foot_l": [0, 0, 0],
+      "thigh_r": [-14, 0, -12], "calf_r": [8, 0, -12], "foot_r": [0, 0, 0]}},
+    "cele_fist_up": {"pelvis": [0, -0.02, 0], "bones": {
+      "spine_01": [-4, 0, 0], "spine_02": [-8, 0, 0], "Head": [-16, 0, 0],
+      "upperarm_l": [-6, 0, 26], "upperarm_r": [-60, 0, -40], "lowerarm_l": [-30, 0, 20], "lowerarm_r": [-150, 0, -30],
+      "thigh_l": [-10, 0, 12], "calf_l": [6, 0, 12], "foot_l": [0, 0, 0],
+      "thigh_r": [-10, 0, -12], "calf_r": [6, 0, -12], "foot_r": [0, 0, 0]}},
+    "cele_point": {"pelvis": [0, 0, 0], "bones": {
+      "spine_01": [-6, 0, 0], "spine_02": [-10, 0, 0], "Head": [-28, 0, 0],
+      "upperarm_l": [0, 0, 20], "upperarm_r": [-6, 0, -172], "lowerarm_l": [-20, 0, 16], "lowerarm_r": [-6, 0, -172],
+      "thigh_l": [-8, 0, 10], "calf_l": [4, 0, 10], "foot_l": [0, 0, 0],
+      "thigh_r": [-8, 0, -10], "calf_r": [4, 0, -10], "foot_r": [0, 0, 0]}},
+
+    "sad_hands_head": {"pelvis": [0, -0.02, 0], "bones": {
+      "spine_01": [-4, 0, 0], "spine_02": [-8, 0, 0], "Head": [-16, 0, 0],
+      "upperarm_l": [-24, 0, 122], "upperarm_r": [-24, 0, -122], "lowerarm_l": [-10, 0, -130], "lowerarm_r": [-10, 0, 130],
+      "thigh_l": [-6, 0, 6], "calf_l": [4, 0, 6], "foot_l": [0, 0, 0],
+      "thigh_r": [-6, 0, -6], "calf_r": [4, 0, -6], "foot_r": [0, 0, 0]}},
+    "sad_slump": {"pelvis": [0, -0.11, -0.06], "bones": {
+      "spine_01": [32, 0, 0], "spine_02": [26, 0, 0], "Head": [14, 0, 0],
+      "upperarm_l": [-56, 0, 6], "upperarm_r": [-56, 0, -6], "lowerarm_l": [-40, 0, 0], "lowerarm_r": [-40, 0, 0],
+      "thigh_l": [-32, 0, 6], "calf_l": [18, 0, 6], "foot_l": [0, 0, 0],
+      "thigh_r": [-32, 0, -6], "calf_r": [18, 0, -6], "foot_r": [0, 0, 0]}},
+
+    "charge_coil": {"pelvis": [0, -0.09, 0], "bones": {
+      "pelvis": [0, -28, 0], "spine_01": [-10, -32, 0], "spine_02": [-8, -36, 0], "Head": [10, 20, 0],
+      "upperarm_l": [-62, 0, 72], "upperarm_r": [30, 0, -62], "lowerarm_l": [-80, 0, 50], "lowerarm_r": [0, 0, -50],
+      "thigh_l": [-24, 0, 0], "calf_l": [14, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [36, 0, 0], "calf_r": [112, 0, 0], "foot_r": [146, 0, 0]}},
+    "charge_coil_tense": {"pelvis": [0, -0.1, 0], "bones": {
+      "pelvis": [0, -32, 0], "spine_01": [-12, -35, 0], "spine_02": [-10, -40, 0], "Head": [12, 24, 0],
+      "upperarm_l": [-66, 0, 78], "upperarm_r": [34, 0, -66], "lowerarm_l": [-86, 0, 56], "lowerarm_r": [4, 0, -56],
+      "thigh_l": [-26, 0, 0], "calf_l": [16, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [40, 0, 0], "calf_r": [118, 0, 0], "foot_r": [150, 0, 0]}},
+    "shot_strike_big": {"pelvis": [0, -0.05, 0.1], "bones": {
+      "pelvis": [0, 26, 0], "spine_01": [14, 22, 0], "spine_02": [20, 22, 0], "Head": [26, -10, 0],
+      "upperarm_l": [20, 0, 80], "upperarm_r": [-44, 0, -60], "lowerarm_l": [-10, 0, 70], "lowerarm_r": [-70, 0, -40],
+      "thigh_l": [-18, 0, 0], "calf_l": [14, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-66, 0, 0], "calf_r": [-50, 0, 0], "foot_r": [18, 0, 0]}},
+    "shot_follow_big": {"pelvis": [0, 0.14, 0.16], "bones": {
+      "pelvis": [0, 22, 0], "spine_01": [-2, 22, 0], "spine_02": [0, 24, 0], "Head": [6, -10, 0],
+      "upperarm_l": [-30, 0, 90], "upperarm_r": [-80, 0, -40], "lowerarm_l": [-40, 0, 90], "lowerarm_r": [-110, 0, -20],
+      "thigh_l": [10, 0, 0], "calf_l": [42, 0, 0], "foot_l": [56, 0, 0],
+      "thigh_r": [-122, 18, 0], "calf_r": [-116, 18, 0], "foot_r": [-82, 0, 0]}},
+
+    "curve_strike": {"pelvis": [0, -0.05, 0.08], "bones": {
+      "pelvis": [0, 34, -6], "spine_01": [10, 30, -8], "spine_02": [14, 30, -8], "Head": [22, -14, 0],
+      "upperarm_l": [24, 0, 84], "upperarm_r": [-40, 0, -64], "lowerarm_l": [-6, 0, 74], "lowerarm_r": [-70, 0, -40],
+      "thigh_l": [-18, 0, 6], "calf_l": [14, 0, 6], "foot_l": [0, 0, 0],
+      "thigh_r": [-58, 34, 0], "calf_r": [-44, 34, 0], "foot_r": [6, -50, 0]}},
+    "curve_follow": {"pelvis": [0, 0.1, 0.12], "bones": {
+      "pelvis": [0, 44, -6], "spine_01": [0, 40, -6], "spine_02": [2, 40, -6], "Head": [6, -10, 0],
+      "upperarm_l": [-20, 0, 96], "upperarm_r": [-76, 0, -46], "lowerarm_l": [-30, 0, 94], "lowerarm_r": [-100, 0, -20],
+      "thigh_l": [8, 0, 6], "calf_l": [38, 0, 6], "foot_l": [50, 0, 0],
+      "thigh_r": [-104, 50, 0], "calf_r": [-98, 50, 0], "foot_r": [-60, -30, 0]}},
+
+    "volley_fall": {"pelvis": [0, 0.3, 0], "bones": {
+      "pelvis": [-42, 0, 0], "Head": [10, 0, 0],
+      "upperarm_l": [-10, 0, 76], "upperarm_r": [-10, 0, -76], "lowerarm_l": [-30, 0, 80], "lowerarm_r": [-30, 0, -80],
+      "thigh_l": [-120, 0, 4], "calf_l": [-110, 0, 4], "foot_l": [-80, 0, 0],
+      "thigh_r": [-40, 0, -4], "calf_r": [20, 0, -4], "foot_r": [30, 0, 0]}},
+    "volley_air": {"pelvis": [0, 0.82, -0.05], "bones": {
+      "pelvis": [-88, 0, 0], "Head": [40, 0, 0],
+      "upperarm_l": [0, 0, 86], "upperarm_r": [0, 0, -86], "lowerarm_l": [-20, 0, 90], "lowerarm_r": [-20, 0, -90],
+      "thigh_l": [-172, 0, 4], "calf_l": [-168, 0, 4], "foot_l": [-140, 0, 0],
+      "thigh_r": [-70, 0, -4], "calf_r": [-20, 0, -4], "foot_r": [0, 0, 0]}},
+    "volley_scissor": {"pelvis": [0, 0.86, -0.08], "bones": {
+      "pelvis": [-100, 0, 0], "Head": [46, 0, 0],
+      "upperarm_l": [10, 0, 80], "upperarm_r": [10, 0, -80], "lowerarm_l": [-10, 0, 86], "lowerarm_r": [-10, 0, -86],
+      "thigh_l": [-70, 0, 4], "calf_l": [-40, 0, 4], "foot_l": [-10, 0, 0],
+      "thigh_r": [-186, 0, -4], "calf_r": [-184, 0, -4], "foot_r": [-160, 0, 0]}},
+    "volley_land": {"pelvis": [0, -0.6, -0.25], "bones": {
+      "pelvis": [-70, 0, 0], "Head": [40, 0, 0],
+      "upperarm_l": [20, 0, 60], "upperarm_r": [20, 0, -60], "lowerarm_l": [10, 0, 50], "lowerarm_r": [10, 0, -50],
+      "thigh_l": [-80, 0, 8], "calf_l": [-30, 0, 8], "foot_l": [-10, 0, 0],
+      "thigh_r": [-90, 0, -8], "calf_r": [-50, 0, -8], "foot_r": [-20, 0, 0]}},
+
+    "dive_header_fly": {"pelvis": [0, 0.15, 0.7], "bones": {
+      "pelvis": [72, 0, 0], "Head": [8, 0, 0],
+      "upperarm_l": [64, 0, 14], "upperarm_r": [64, 0, -14], "lowerarm_l": [70, 0, 10], "lowerarm_r": [70, 0, -10],
+      "thigh_l": [72, 0, 6], "calf_l": [90, 0, 6], "foot_l": [110, 0, 0],
+      "thigh_r": [76, 0, -6], "calf_r": [92, 0, -6], "foot_r": [112, 0, 0]}},
+    "dive_header_hit": {"pelvis": [0, 0.05, 1.2], "bones": {
+      "pelvis": [80, 0, 0], "Head": [20, 0, 0],
+      "upperarm_l": [-10, 0, 40], "upperarm_r": [-10, 0, -40], "lowerarm_l": [-20, 0, 40], "lowerarm_r": [-20, 0, -40],
+      "thigh_l": [82, 0, 6], "calf_l": [96, 0, 6], "foot_l": [110, 0, 0],
+      "thigh_r": [84, 0, -6], "calf_r": [96, 0, -6], "foot_r": [110, 0, 0]}},
+
+    "laser_aim": {"pelvis": [0, -0.08, 0], "bones": {
+      "pelvis": [0, -20, 0], "spine_01": [4, -20, 0], "spine_02": [6, -22, 0], "Head": [10, 16, 0],
+      "upperarm_l": [-50, 0, 40], "upperarm_r": [20, 0, -40], "lowerarm_l": [-70, 0, 20], "lowerarm_r": [-20, 0, -20],
+      "thigh_l": [-22, 0, 0], "calf_l": [14, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [30, -14, 0], "calf_r": [86, -14, 0], "foot_r": [40, -70, 0]}},
+    "laser_release": {"pelvis": [0, -0.04, 0.08], "bones": {
+      "pelvis": [0, 24, 0], "spine_01": [8, 22, 0], "spine_02": [12, 22, 0], "Head": [18, -10, 0],
+      "upperarm_l": [20, 0, 50], "upperarm_r": [-40, 0, -40], "lowerarm_l": [-10, 0, 40], "lowerarm_r": [-80, 0, -20],
+      "thigh_l": [-16, 0, 0], "calf_l": [12, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-62, 26, 0], "calf_r": [-54, 26, 0], "foot_r": [-6, -74, 0]}},
+
+    "lunge_reach": {"pelvis": [-0.15, -0.26, 0.05], "bones": {
+      "pelvis": [6, -20, 0], "spine_01": [10, -10, 14], "spine_02": [10, -10, 10], "Head": [10, -16, 0],
+      "upperarm_l": [-30, 0, 60], "upperarm_r": [-10, 0, -50], "lowerarm_l": [-50, 0, 50], "lowerarm_r": [-30, 0, -40],
+      "thigh_l": [-46, 0, 10], "calf_l": [20, 0, 10], "foot_l": [0, 0, 0],
+      "thigh_r": [-34, 0, -54], "calf_r": [-34, 0, -54], "foot_r": [0, -50, 0]}},
+
+    "wall_brace": {"pelvis": [0, -0.13, 0], "bones": {
+      "spine_01": [-6, 0, 0], "spine_02": [-12, 0, 0], "Head": [-8, 0, 0],
+      "upperarm_l": [-6, 0, 86], "upperarm_r": [-6, 0, -86], "lowerarm_l": [-6, 0, 90], "lowerarm_r": [-6, 0, -90],
+      "thigh_l": [-14, 0, 26], "calf_l": [6, 0, 26], "foot_l": [0, 0, 0],
+      "thigh_r": [-14, 0, -26], "calf_r": [6, 0, -26], "foot_r": [0, 0, 0]}},
+    "wall_impact": {"pelvis": [0, -0.15, -0.05], "bones": {
+      "spine_01": [-14, 0, 0], "spine_02": [-22, 0, 0], "Head": [-14, 0, 0],
+      "upperarm_l": [-14, 0, 92], "upperarm_r": [-14, 0, -92], "lowerarm_l": [-14, 0, 96], "lowerarm_r": [-14, 0, -96],
+      "thigh_l": [-10, 0, 28], "calf_l": [10, 0, 28], "foot_l": [0, 0, 0],
+      "thigh_r": [-10, 0, -28], "calf_r": [10, 0, -28], "foot_r": [0, 0, 0]}},
+
+    "granite_catch": {"pelvis": [0, -0.12, 0], "bones": {
+      "spine_01": [10, 0, 0], "spine_02": [6, 0, 0], "Head": [-10, 0, 0],
+      "upperarm_l": [-86, 0, 12], "upperarm_r": [-86, 0, -12], "lowerarm_l": [-96, 0, -6], "lowerarm_r": [-96, 0, 6],
+      "thigh_l": [-34, 0, 14], "calf_l": [20, 0, 14], "foot_l": [0, 0, 0],
+      "thigh_r": [-34, 0, -14], "calf_r": [20, 0, -14], "foot_r": [0, 0, 0]}},
+    "granite_hold": {"pelvis": [0, -0.16, -0.06], "bones": {
+      "spine_01": [-2, 0, 0], "spine_02": [-8, 0, 0], "Head": [-14, 0, 0],
+      "upperarm_l": [-60, 0, 10], "upperarm_r": [-60, 0, -10], "lowerarm_l": [-140, 0, -10], "lowerarm_r": [-140, 0, 10],
+      "thigh_l": [-40, 0, 14], "calf_l": [26, 0, 14], "foot_l": [0, 0, 0],
+      "thigh_r": [-40, 0, -14], "calf_r": [26, 0, -14], "foot_r": [0, 0, 0]}},
+
+    "skill_lean_right": {"pelvis": [-0.06, -0.06, 0], "bones": {
+      "pelvis": [0, -12, 0], "spine_01": [8, -10, 12], "spine_02": [8, -10, 10], "Head": [10, -10, 0],
+      "upperarm_l": [-10, 0, 40], "upperarm_r": [0, 0, -30], "lowerarm_l": [-50, 0, 30], "lowerarm_r": [-30, 0, -20],
+      "thigh_l": [-20, 0, -6], "calf_l": [12, 0, -6], "foot_l": [0, 0, 0],
+      "thigh_r": [-34, 0, -24], "calf_r": [-8, 0, -24], "foot_r": [0, -30, 0]}},
+    "skill_step_over": {"pelvis": [-0.02, -0.05, 0], "bones": {
+      "pelvis": [0, 8, 0], "spine_01": [8, 6, 4], "spine_02": [8, 6, 2], "Head": [16, 0, 0],
+      "upperarm_l": [-10, 0, 34], "upperarm_r": [-10, 0, -40], "lowerarm_l": [-50, 0, 20], "lowerarm_r": [-50, 0, -30],
+      "thigh_l": [-20, 0, -4], "calf_l": [12, 0, -4], "foot_l": [0, 0, 0],
+      "thigh_r": [-44, 0, 18], "calf_r": [4, 0, 18], "foot_r": [0, 20, 0]}},
+    "skill_lean_left": {"pelvis": [0.06, -0.06, 0], "bones": {
+      "pelvis": [0, 14, 0], "spine_01": [8, 12, -12], "spine_02": [8, 12, -10], "Head": [10, 12, 0],
+      "upperarm_l": [0, 0, 30], "upperarm_r": [-10, 0, -40], "lowerarm_l": [-30, 0, 20], "lowerarm_r": [-50, 0, -30],
+      "thigh_l": [-34, 0, 24], "calf_l": [-8, 0, 24], "foot_l": [0, 30, 0],
+      "thigh_r": [-20, 0, 6], "calf_r": [12, 0, 6], "foot_r": [0, 0, 0]}},
+    "skill_burst": {"pelvis": [0, -0.06, 0.1], "bones": {
+      "spine_01": [16, 0, 0], "spine_02": [14, 0, 0], "Head": [-10, 0, 0],
+      "upperarm_l": [30, 0, 10], "upperarm_r": [-50, 0, -10], "lowerarm_l": [-60, 0, 0], "lowerarm_r": [-100, 0, 0],
+      "thigh_l": [-56, 0, 0], "calf_l": [16, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [30, 0, 0], "calf_r": [76, 0, 0], "foot_r": [70, 0, 0]}},
+    "skill_drag_behind": {"pelvis": [0, -0.07, 0], "bones": {
+      "pelvis": [0, 50, 0], "spine_01": [10, 54, 0], "spine_02": [10, 58, 0], "Head": [14, 66, 0],
+      "upperarm_l": [10, 0, 50], "upperarm_r": [-30, 0, -40], "lowerarm_l": [-40, 0, 40], "lowerarm_r": [-60, 0, -20],
+      "thigh_l": [-24, 50, 0], "calf_l": [12, 50, 0], "foot_l": [0, 50, 0],
+      "thigh_r": [12, 20, 24], "calf_r": [40, 20, 24], "foot_r": [10, 80, 0]}},
+    "skill_push_out": {"pelvis": [-0.04, -0.05, 0], "bones": {
+      "spine_01": [8, -6, 10], "spine_02": [8, -6, 8], "Head": [14, -6, 0],
+      "upperarm_l": [-10, 0, 40], "upperarm_r": [-6, 0, -36], "lowerarm_l": [-50, 0, 30], "lowerarm_r": [-40, 0, -20],
+      "thigh_l": [-20, 0, -4], "calf_l": [12, 0, -4], "foot_l": [0, 0, 0],
+      "thigh_r": [-28, -10, -22], "calf_r": [-10, -10, -22], "foot_r": [0, -45, 0]}},
+    "skill_snap_in": {"pelvis": [0.04, -0.05, 0], "bones": {
+      "spine_01": [8, 8, -10], "spine_02": [8, 8, -8], "Head": [14, 8, 0],
+      "upperarm_l": [-6, 0, 36], "upperarm_r": [-10, 0, -40], "lowerarm_l": [-40, 0, 20], "lowerarm_r": [-50, 0, -30],
+      "thigh_l": [-20, 0, 4], "calf_l": [12, 0, 4], "foot_l": [0, 0, 0],
+      "thigh_r": [-28, 14, 16], "calf_r": [-10, 14, 16], "foot_r": [0, 36, 0]}},
+    "skill_poke": {"pelvis": [0, -0.06, 0.05], "bones": {
+      "spine_01": [12, 0, 0], "spine_02": [12, 0, 0], "Head": [20, 0, 0],
+      "upperarm_l": [-10, 0, 36], "upperarm_r": [-6, 0, -36], "lowerarm_l": [-50, 0, 20], "lowerarm_r": [-40, 0, -20],
+      "thigh_l": [-18, 0, 0], "calf_l": [12, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-44, 0, 0], "calf_r": [-34, 0, 0], "foot_r": [24, 0, 0]}},
+    "skill_round": {"pelvis": [0.1, -0.06, 0.05], "bones": {
+      "pelvis": [0, 40, 0], "spine_01": [12, 40, -10], "spine_02": [12, 40, -8], "Head": [6, 30, 0],
+      "upperarm_l": [10, 0, 50], "upperarm_r": [-30, 0, -50], "lowerarm_l": [-30, 0, 40], "lowerarm_r": [-70, 0, -30],
+      "thigh_l": [-46, 40, 10], "calf_l": [16, 40, 10], "foot_l": [0, 40, 0],
+      "thigh_r": [20, 40, -6], "calf_r": [70, 40, -6], "foot_r": [60, 40, 0]}},
+    "spin_0": {"pelvis": [0, -0.06, 0], "bones": {
+      "pelvis": [0, 0, 0], "spine_01": [10, 0, 0], "spine_02": [8, 0, 0], "Head": [16, 0, 0],
+      "upperarm_l": [-6, 0, 50], "upperarm_r": [-6, 0, -50], "lowerarm_l": [-40, 0, 40], "lowerarm_r": [-40, 0, -40],
+      "thigh_l": [-14, 0, 0], "calf_l": [10, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [-30, 0, 0], "calf_r": [-6, 0, 0], "foot_r": [-10, 0, 0]}},
+    "spin_90": {"pelvis": [0, -0.07, 0], "bones": {
+      "pelvis": [0, 90, 0], "spine_01": [10, 92, 0], "spine_02": [8, 95, 0], "Head": [10, 100, 0],
+      "upperarm_l": [-6, 90, 55], "upperarm_r": [-6, 90, -55], "lowerarm_l": [-40, 90, 45], "lowerarm_r": [-40, 90, -45],
+      "thigh_l": [-24, 90, 0], "calf_l": [16, 90, 0], "foot_l": [0, 90, 0],
+      "thigh_r": [-6, 60, 0], "calf_r": [20, 60, 0], "foot_r": [10, 50, 0]}},
+    "spin_180": {"pelvis": [0, -0.07, 0], "bones": {
+      "pelvis": [0, 180, 0], "spine_01": [10, 182, 0], "spine_02": [8, 185, 0], "Head": [10, 190, 0],
+      "upperarm_l": [-6, 180, 55], "upperarm_r": [-6, 180, -55], "lowerarm_l": [-40, 180, 45], "lowerarm_r": [-40, 180, -45],
+      "thigh_l": [-30, 180, 0], "calf_l": [-6, 180, 0], "foot_l": [-10, 180, 0],
+      "thigh_r": [-14, 180, 0], "calf_r": [10, 180, 0], "foot_r": [0, 180, 0]}},
+    "spin_270": {"pelvis": [0, -0.07, 0], "bones": {
+      "pelvis": [0, 270, 0], "spine_01": [10, 272, 0], "spine_02": [8, 275, 0], "Head": [10, 280, 0],
+      "upperarm_l": [-6, 270, 55], "upperarm_r": [-6, 270, -55], "lowerarm_l": [-40, 270, 45], "lowerarm_r": [-40, 270, -45],
+      "thigh_l": [-6, 240, 0], "calf_l": [20, 240, 0], "foot_l": [10, 230, 0],
+      "thigh_r": [-24, 270, 0], "calf_r": [16, 270, 0], "foot_r": [0, 270, 0]}},
+    "heel_flick": {"pelvis": [0, -0.08, 0], "bones": {
+      "spine_01": [22, 0, 0], "spine_02": [18, 0, 0], "Head": [20, 0, 0],
+      "upperarm_l": [-10, 0, 46], "upperarm_r": [-10, 0, -46], "lowerarm_l": [-40, 0, 40], "lowerarm_r": [-40, 0, -40],
+      "thigh_l": [-24, 0, 0], "calf_l": [14, 0, 0], "foot_l": [0, 0, 0],
+      "thigh_r": [24, 0, 0], "calf_r": [104, 0, 0], "foot_r": [104, 0, 0]}},
+    "skill_hop": {"pelvis": [0, 0.16, 0.08], "bones": {
+      "spine_01": [8, 0, 0], "spine_02": [4, 0, 0], "Head": [-20, 0, 0],
+      "upperarm_l": [-30, 0, 60], "upperarm_r": [-30, 0, -60], "lowerarm_l": [-60, 0, 50], "lowerarm_r": [-60, 0, -50],
+      "thigh_l": [-30, 0, 0], "calf_l": [30, 0, 0], "foot_l": [30, 0, 0],
+      "thigh_r": [-10, 0, 0], "calf_r": [40, 0, 0], "foot_r": [40, 0, 0]}}
+  },
+  "clips": [
+    {"name": "turn", "duration": 0.28, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.12, "pose": "turn_plant"}, {"t": 0.28, "pose": "ready"}]},
+    {"name": "control", "duration": 0.35, "contact": 0.14, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.14, "pose": "control_cushion"}, {"t": 0.35, "pose": "ready"}]},
+    {"name": "pass", "duration": 0.45, "contact": 0.27, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.16, "pose": "pass_backswing"}, {"t": 0.27, "pose": "pass_contact"}, {"t": 0.45, "pose": "pass_follow"}]},
+    {"name": "shot", "duration": 0.6, "contact": 0.32, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.2, "pose": "shot_windup"}, {"t": 0.32, "pose": "shot_strike"}, {"t": 0.6, "pose": "shot_follow"}]},
+    {"name": "header", "duration": 0.55, "contact": 0.36, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.12, "pose": "header_load"}, {"t": 0.26, "pose": "header_rise"}, {"t": 0.36, "pose": "header_snap"}, {"t": 0.55, "pose": "header_land"}]},
+    {"name": "tackle", "duration": 0.7, "contact": 0.42, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.15, "pose": "tackle_drop"}, {"t": 0.42, "pose": "tackle_slide"}, {"t": 0.7, "pose": "tackle_rise"}]},
+    {"name": "save", "duration": 0.8, "contact": 0.45, "keys": [{"t": 0.0, "pose": "save_set"}, {"t": 0.18, "pose": "save_push"}, {"t": 0.45, "pose": "save_flight"}, {"t": 0.8, "pose": "save_land"}]},
+    {"name": "react_hit", "duration": 0.9, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.12, "pose": "hit_recoil"}, {"t": 0.45, "pose": "hit_stumble"}, {"t": 0.9, "pose": "ready"}]},
+    {"name": "celebrate", "duration": 2.2, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.22, "pose": "cele_crouch"}, {"t": 0.5, "pose": "cele_jump"}, {"t": 0.78, "pose": "cele_land"}, {"t": 1.1, "pose": "cele_fist"}, {"t": 1.3, "pose": "cele_fist_up"}, {"t": 1.5, "pose": "cele_fist"}, {"t": 1.7, "pose": "cele_fist_up"}, {"t": 2.2, "pose": "cele_point"}]},
+    {"name": "dejected", "duration": 1.6, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.45, "pose": "sad_hands_head"}, {"t": 0.9, "pose": "sad_hands_head"}, {"t": 1.3, "pose": "sad_slump"}, {"t": 1.6, "pose": "sad_slump"}]},
+
+    {"name": "tech_shot_power", "duration": 1.6, "contact": 0.95, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.35, "pose": "charge_coil"}, {"t": 0.6, "pose": "charge_coil_tense"}, {"t": 0.82, "pose": "charge_coil"}, {"t": 0.95, "pose": "shot_strike_big"}, {"t": 1.6, "pose": "shot_follow_big"}]},
+    {"name": "tech_shot_curve", "duration": 1.5, "contact": 0.48, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.3, "pose": "charge_coil"}, {"t": 0.48, "pose": "curve_strike"}, {"t": 1.5, "pose": "curve_follow"}]},
+    {"name": "tech_volley", "duration": 1.9, "contact": 1.05, "keys": [{"t": 0.0, "pose": "header_load"}, {"t": 0.35, "pose": "volley_fall"}, {"t": 0.7, "pose": "volley_air"}, {"t": 1.05, "pose": "volley_scissor"}, {"t": 1.45, "pose": "volley_scissor"}, {"t": 1.9, "pose": "volley_land"}]},
+    {"name": "tech_header", "duration": 1.3, "contact": 0.6, "keys": [{"t": 0.0, "pose": "header_load"}, {"t": 0.3, "pose": "dive_header_fly"}, {"t": 0.6, "pose": "dive_header_hit"}, {"t": 1.3, "pose": "tackle_rise"}]},
+    {"name": "tech_pass", "duration": 1.05, "contact": 0.48, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.35, "pose": "laser_aim"}, {"t": 0.48, "pose": "laser_release"}, {"t": 1.05, "pose": "pass_follow"}]},
+    {"name": "tech_intercept", "duration": 0.9, "contact": 0.4, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.3, "pose": "lunge_reach"}, {"t": 0.6, "pose": "lunge_reach"}, {"t": 0.9, "pose": "ready"}]},
+    {"name": "tech_block", "duration": 1.1, "contact": 0.5, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.35, "pose": "wall_brace"}, {"t": 0.5, "pose": "wall_impact"}, {"t": 0.7, "pose": "wall_brace"}, {"t": 1.1, "pose": "wall_brace"}]},
+    {"name": "tech_save_catch", "duration": 1.0, "contact": 0.4, "keys": [{"t": 0.0, "pose": "save_set"}, {"t": 0.4, "pose": "granite_catch"}, {"t": 0.55, "pose": "granite_hold"}, {"t": 1.0, "pose": "granite_hold"}]},
+    {"name": "tech_save_dive", "duration": 1.2, "contact": 0.75, "keys": [{"t": 0.0, "pose": "save_set"}, {"t": 0.3, "pose": "save_push"}, {"t": 0.75, "pose": "save_flight"}, {"t": 1.2, "pose": "save_land"}]},
+
+    {"name": "skill_over", "duration": 1.0, "contact": 0.62, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.22, "pose": "skill_step_over"}, {"t": 0.42, "pose": "skill_lean_right"}, {"t": 0.62, "pose": "skill_lean_left"}, {"t": 1.0, "pose": "skill_burst"}]},
+    {"name": "skill_cruyff", "duration": 0.9, "contact": 0.5, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.28, "pose": "shot_windup"}, {"t": 0.5, "pose": "skill_drag_behind"}, {"t": 0.9, "pose": "skill_burst"}]},
+    {"name": "skill_elastico", "duration": 1.0, "contact": 0.36, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.22, "pose": "skill_push_out"}, {"t": 0.36, "pose": "skill_snap_in"}, {"t": 0.55, "pose": "skill_lean_left"}, {"t": 1.0, "pose": "skill_burst"}]},
+    {"name": "skill_panna", "duration": 1.0, "contact": 0.28, "keys": [{"t": 0.0, "pose": "skill_lean_right"}, {"t": 0.28, "pose": "skill_poke"}, {"t": 0.6, "pose": "skill_round"}, {"t": 1.0, "pose": "skill_burst"}]},
+    {"name": "skill_roulette", "duration": 1.0, "contact": 0.5, "keys": [{"t": 0.0, "pose": "spin_0"}, {"t": 0.25, "pose": "spin_90"}, {"t": 0.5, "pose": "spin_180"}, {"t": 0.75, "pose": "spin_270"}, {"t": 1.0, "pose": "spin_0"}]},
+    {"name": "skill_rainbow", "duration": 1.1, "contact": 0.3, "keys": [{"t": 0.0, "pose": "ready"}, {"t": 0.3, "pose": "heel_flick"}, {"t": 0.55, "pose": "skill_hop"}, {"t": 1.1, "pose": "skill_burst"}]}
+  ]
+}

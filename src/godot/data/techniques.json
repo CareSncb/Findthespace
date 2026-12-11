@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "techniques": [
+    {
+      "id": "over", "kind": "dribble", "animation": "skill_over", "legacy_skill": "over",
+      "name": {"fr": "Passement", "nl": "Schaar"},
+      "shout": {"fr": "Passement !", "nl": "Schaar!"},
+      "roles": ["CB", "FB", "CM", "W", "ST"], "unlock_stars": 0, "power": 1,
+      "expression": "focused", "slowmo": 0.6,
+      "camera": [{"shot": "side_track", "duration": 0.7}],
+      "vfx": [{"id": "afterimage", "at": 0.1}, {"id": "dust", "at": 0.4}],
+      "sfx": {"cue": "whoosh", "pitch": 1.0}
+    },
+    {
+      "id": "cruyff", "kind": "dribble", "animation": "skill_cruyff", "legacy_skill": "cruyff",
+      "name": {"fr": "Crochet Cruyff", "nl": "Cruyff-draai"},
+      "shout": {"fr": "Crochet !", "nl": "Draai!"},
+      "roles": ["CB", "FB", "CM", "W", "ST"], "unlock_stars": 0, "power": 2,
+      "expression": "focused", "slowmo": 0.55,
+      "camera": [{"shot": "behind_actor", "duration": 0.4}, {"shot": "side_track", "duration": 0.5}],
+      "vfx": [{"id": "afterimage", "at": 0.15}, {"id": "dust", "at": 0.45}],
+      "sfx": {"cue": "snap", "pitch": 0.95}
+    },
+    {
+      "id": "elastico", "kind": "dribble", "animation": "skill_elastico", "legacy_skill": "elastico",
+      "name": {"fr": "Élastique", "nl": "Elastico"},
+      "shout": {"fr": "Élastique !", "nl": "Elastico!"},
+      "roles": ["CM", "W", "ST"], "unlock_stars": 3, "power": 3,
+      "expression": "fierce", "slowmo": 0.45,
+      "camera": [{"shot": "low_angle", "duration": 0.5}, {"shot": "side_track", "duration": 0.5}],
+      "vfx": [{"id": "afterimage", "at": 0.1}, {"id": "speed_lines", "at": 0.3}],
+      "sfx": {"cue": "snap", "pitch": 1.25}
+    },
+    {
+      "id": "panna", "kind": "dribble", "animation": "skill_panna", "legacy_skill": "panna",
+      "name": {"fr": "Petit pont !", "nl": "Panna!"},
+      "shout": {"fr": "Petit pont !", "nl": "Panna!"},
+      "roles": ["CM", "W", "ST"], "unlock_stars": 5, "power": 3,
+      "expression": "joy", "slowmo": 0.4,
+      "camera": [{"shot": "low_angle", "duration": 0.6}, {"shot": "face_close", "duration": 0.4}],
+      "vfx": [{"id": "ball_trail", "at": 0.2}, {"id": "shout_text", "at": 0.5}],
+      "sfx": {"cue": "whoosh", "pitch": 1.3}
+    },
+    {
+      "id": "roulette", "kind": "dribble", "animation": "skill_roulette", "legacy_skill": "roulette",
+      "name": {"fr": "Roulette", "nl": "Roulette"},
+      "shout": {"fr": "Roulette !", "nl": "Roulette!"},
+      "roles": ["CM", "W", "ST"], "unlock_stars": 8, "power": 4,
+      "expression": "focused", "slowmo": 0.4,
+      "camera": [{"shot": "wide", "duration": 0.3}, {"shot": "low_angle", "duration": 0.7}],
+      "vfx": [{"id": "afterimage", "at": 0.1}, {"id": "dust", "at": 0.35}, {"id": "speed_lines", "at": 0.6}],
+      "sfx": {"cue": "spin", "pitch": 1.0}
+    },
+    {
+      "id": "rainbow", "kind": "dribble", "animation": "skill_rainbow", "legacy_skill": "rainbow",
+      "name": {"fr": "Sombrero", "nl": "Regenboog"},
+      "shout": {"fr": "Sombrero !", "nl": "Regenboog!"},
+      "roles": ["W", "ST"], "unlock_stars": 12, "power": 5,
+      "expression": "joy", "slowmo": 0.35,
+      "camera": [{"shot": "low_angle", "duration": 0.5}, {"shot": "ball_chase", "duration": 0.7}],
+      "vfx": [{"id": "ball_trail", "at": 0.25}, {"id": "shout_text", "at": 0.5}, {"id": "dust", "at": 0.9}],
+      "sfx": {"cue": "spin", "pitch": 1.4}
+    },
+    {
+      "id": "meteor_shot", "kind": "shot", "animation": "tech_shot_power",
+      "name": {"fr": "Frappe Météore", "nl": "Meteoorschot"},
+      "shout": {"fr": "Frappe Météore !", "nl": "Meteoorschot!"},
+      "roles": ["CM", "W", "ST"], "unlock_stars": 0, "power": 4,
+      "expression": "shout", "slowmo": 0.3,
+      "camera": [{"shot": "face_close", "duration": 0.45}, {"shot": "low_angle", "duration": 0.45}, {"shot": "ball_chase", "duration": 0.8}],
+      "vfx": [{"id": "aura", "at": 0.0}, {"id": "shout_text", "at": 0.4}, {"id": "impact_frame", "at": 0.9}, {"id": "ball_trail", "at": 0.95}, {"id": "speed_lines", "at": 1.0}],
+      "sfx": {"cue": "boom", "pitch": 0.8}
+    },
+    {
+      "id": "spiral_shot", "kind": "curve_shot", "animation": "tech_shot_curve",
+      "name": {"fr": "Boulet Spirale", "nl": "Spiraalknal"},
+      "shout": {"fr": "Boulet Spirale !", "nl": "Spiraalknal!"},
+      "roles": ["CM", "W", "ST"], "unlock_stars": 6, "power": 4,
+      "expression": "fierce", "slowmo": 0.3,
+      "camera": [{"shot": "behind_actor", "duration": 0.5}, {"shot": "ball_chase", "duration": 1.0}],
+      "vfx": [{"id": "aura", "at": 0.0}, {"id": "impact_frame", "at": 0.5}, {"id": "ball_trail", "at": 0.55}],
+      "sfx": {"cue": "spin", "pitch": 0.7}
+    },
+    {
+      "id": "scissor_volley", "kind": "shot", "animation": "tech_volley",
+      "name": {"fr": "Volée Ciseaux", "nl": "Omhaal"},
+      "shout": {"fr": "Volée Ciseaux !", "nl": "Omhaal!"},
+      "roles": ["ST"], "unlock_stars": 15, "power": 5,
+      "expression": "shout", "slowmo": 0.25,
+      "camera": [{"shot": "low_angle", "duration": 0.7}, {"shot": "face_close", "duration": 0.35}, {"shot": "ball_chase", "duration": 0.8}],
+      "vfx": [{"id": "aura", "at": 0.0}, {"id": "speed_lines", "at": 0.3}, {"id": "shout_text", "at": 0.7}, {"id": "impact_frame", "at": 1.05}, {"id": "ball_trail", "at": 1.1}],
+      "sfx": {"cue": "boom", "pitch": 0.65}
+    },
+    {
+      "id": "ram_header", "kind": "header", "animation": "tech_header",
+      "name": {"fr": "Tête Bélier", "nl": "Stormram-kopbal"},
+      "shout": {"fr": "Tête Bélier !", "nl": "Stormram!"},
+      "roles": ["CB", "ST"], "unlock_stars": 10, "power": 4,
+      "expression": "shout", "slowmo": 0.35,
+      "camera": [{"shot": "side_track", "duration": 0.6}, {"shot": "ball_chase", "duration": 0.7}],
+      "vfx": [{"id": "speed_lines", "at": 0.1}, {"id": "impact_frame", "at": 0.55}, {"id": "ball_trail", "at": 0.6}],
+      "sfx": {"cue": "boom", "pitch": 1.1}
+    },
+    {
+      "id": "laser_pass", "kind": "pass", "animation": "tech_pass",
+      "name": {"fr": "Passe Laser", "nl": "Laserpass"},
+      "shout": {"fr": "Passe Laser !", "nl": "Laserpass!"},
+      "roles": ["CB", "FB", "CM", "W"], "unlock_stars": 0, "power": 2,
+      "expression": "focused", "slowmo": 0.5,
+      "camera": [{"shot": "behind_actor", "duration": 0.45}, {"shot": "ball_chase", "duration": 0.6}],
+      "vfx": [{"id": "ball_trail", "at": 0.4}, {"id": "speed_lines", "at": 0.45}],
+      "sfx": {"cue": "zap", "pitch": 1.2}
+    },
+    {
+      "id": "moon_lob", "kind": "pass", "animation": "tech_pass",
+      "name": {"fr": "Passe Lune", "nl": "Maanboog"},
+      "shout": {"fr": "Passe Lune !", "nl": "Maanboog!"},
+      "roles": ["GK", "CM", "W"], "unlock_stars": 4, "power": 3,
+      "expression": "focused", "slowmo": 0.45,
+      "camera": [{"shot": "low_angle", "duration": 0.4}, {"shot": "wide", "duration": 0.8}],
+      "vfx": [{"id": "ball_trail", "at": 0.35}, {"id": "aura", "at": 0.0}],
+      "sfx": {"cue": "zap", "pitch": 0.75}
+    },
+    {
+      "id": "flash_read", "kind": "interception", "animation": "tech_intercept",
+      "name": {"fr": "Lecture Éclair", "nl": "Bliksemblik"},
+      "shout": {"fr": "Je l'ai vu !", "nl": "Gezien!"},
+      "roles": ["CB", "FB", "CM"], "unlock_stars": 0, "power": 2,
+      "expression": "fierce", "slowmo": 0.4,
+      "camera": [{"shot": "face_close", "duration": 0.4}, {"shot": "side_track", "duration": 0.5}],
+      "vfx": [{"id": "impact_frame", "at": 0.05}, {"id": "afterimage", "at": 0.2}, {"id": "dust", "at": 0.5}],
+      "sfx": {"cue": "snap", "pitch": 0.8}
+    },
+    {
+      "id": "iron_wall", "kind": "block", "animation": "tech_block",
+      "name": {"fr": "Mur de Fer", "nl": "IJzeren Muur"},
+      "shout": {"fr": "Mur de Fer !", "nl": "IJzeren Muur!"},
+      "roles": ["CB", "FB"], "unlock_stars": 7, "power": 4,
+      "expression": "shout", "slowmo": 0.35,
+      "camera": [{"shot": "low_angle", "duration": 0.6}, {"shot": "wide", "duration": 0.5}],
+      "vfx": [{"id": "aura", "at": 0.0}, {"id": "impact_frame", "at": 0.5}, {"id": "dust", "at": 0.55}],
+      "sfx": {"cue": "wall", "pitch": 0.9}
+    },
+    {
+      "id": "granite_hand", "kind": "save", "animation": "tech_save_catch",
+      "name": {"fr": "Main de Granit", "nl": "Granieten Hand"},
+      "shout": {"fr": "Main de Granit !", "nl": "Granieten Hand!"},
+      "roles": ["GK"], "unlock_stars": 0, "power": 3,
+      "expression": "fierce", "slowmo": 0.35,
+      "camera": [{"shot": "face_close", "duration": 0.4}, {"shot": "low_angle", "duration": 0.6}],
+      "vfx": [{"id": "aura", "at": 0.0}, {"id": "impact_frame", "at": 0.45}, {"id": "dust", "at": 0.5}],
+      "sfx": {"cue": "catch", "pitch": 0.85}
+    },
+    {
+      "id": "keeper_flight", "kind": "save", "animation": "tech_save_dive",
+      "name": {"fr": "Envol du Gardien", "nl": "Keepersvlucht"},
+      "shout": {"fr": "Envol !", "nl": "Vlucht!"},
+      "roles": ["GK"], "unlock_stars": 9, "power": 5,
+      "expression": "shout", "slowmo": 0.25,
+      "camera": [{"shot": "side_track", "duration": 0.8}, {"shot": "face_close", "duration": 0.4}],
+      "vfx": [{"id": "speed_lines", "at": 0.1}, {"id": "afterimage", "at": 0.2}, {"id": "impact_frame", "at": 0.7}, {"id": "dust", "at": 0.9}],
+      "sfx": {"cue": "catch", "pitch": 1.15}
+    }
+  ]
+}
