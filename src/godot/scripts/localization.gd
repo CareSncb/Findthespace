@@ -149,7 +149,18 @@ const TEXT: Dictionary = {
 	"keep_practicing": {"fr": "Continue à t’entraîner : tu vas trouver l’espace !", "nl": "Blijf oefenen: jij vindt de ruimte!"},
 	"play_again": {"fr": "REJOUER", "nl": "OPNIEUW SPELEN"},
 	"change_player": {"fr": "CHANGER DE JOUEUR", "nl": "ANDERE SPELER"},
-	"situation_count": {"fr": "Situation %d sur %d", "nl": "Situatie %d van %d"}
+	"situation_count": {"fr": "Situation %d sur %d", "nl": "Situatie %d van %d"},
+	"quit_match": {"fr": "Quitter le match", "nl": "Wedstrijd verlaten"},
+	"quit_match_title": {"fr": "Quitter le match ?", "nl": "Wedstrijd verlaten?"},
+	"quit_match_note": {"fr": "Ce match ne sera pas compté.", "nl": "Deze wedstrijd telt dan niet mee."},
+	"quit_continue": {"fr": "CONTINUER", "nl": "VERDER SPELEN"},
+	"quit_leave": {"fr": "QUITTER", "nl": "VERLATEN"},
+	"hub_play": {"fr": "Jouer", "nl": "Spelen"},
+	"hub_sound": {"fr": "Son", "nl": "Geluid"},
+	"hub_progress": {"fr": "PROGRÈS", "nl": "VOORTGANG"},
+	"hub_parents": {"fr": "PARENTS", "nl": "OUDERS"},
+	"hub_change": {"fr": "CHANGER", "nl": "WISSELEN"},
+	"team_format": {"fr": "%d contre %d", "nl": "%d tegen %d"}
 }
 
 ## Return the translated text for a key, falling back to French if needed.

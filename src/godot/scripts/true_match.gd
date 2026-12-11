@@ -112,7 +112,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		point = event.position
 		pressed = true
-	if pressed and point.y > 105.0 and point.y < size.y - 115.0:
+	if pressed and point.y > 105.0 and point.y < size.y - 115.0 and not MatchAudio.is_over_header(self, point):
 		_submit(point, true)
 		get_viewport().set_input_as_handled()
 

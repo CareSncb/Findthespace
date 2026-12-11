@@ -283,6 +283,10 @@ func _process(delta: float) -> void:
 		return
 	_remaining = maxf(0.0, _remaining - delta)
 	_progress.value = _remaining
+	# Until the answer, the ball stays at the feet of the player carrying it.
+	var carrier := _carrier()
+	if carrier != null and not _answered:
+		_keep_ball_at_feet(0.0, _pitch.get("ball"), carrier)
 	var player: Node3D = _pitch.get("player")
 	if is_instance_valid(player):
 		var current := _player_field_position(player)
@@ -328,7 +332,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		point = event.position
 		pressed = true
-	if not pressed or point.y < 265.0 or point.y > size.y - 90.0:
+	if not pressed or point.y < 265.0 or point.y > size.y - 90.0 or MatchAudio.is_over_header(self, point):
 		return
 	var field_position := TacticalRules.touch_to_field(point, size, _pitch)
 	if bool(field_position.get("valid", false)):
@@ -367,7 +371,8 @@ func _begin_phase() -> void:
 	var phase_count := _rounds.size()
 	var blend := float(_round_index) / maxf(float(phase_count - 1), 1.0)
 	_phase_duration = lerpf(float(ScenarioData.MATCH_SETTINGS["live_time_start"]), float(ScenarioData.MATCH_SETTINGS["live_time_end"]), blend)
-	TacticalRules.set_scenario_ball(_pitch, scenario, minf(_phase_duration * 0.65, 0.9))
+	# The ball starts at the carrier's feet; without a carrier it rolls to its spot.
+	TacticalRules.set_scenario_ball(_pitch, scenario, 0.0 if _carrier() != null else minf(_phase_duration * 0.65, 0.9))
 	_remaining = _phase_duration
 	_decision_started_ms = Time.get_ticks_msec()
 	_first_move_ms = -1
@@ -390,12 +395,21 @@ func _animate_off_ball_runs(scenario: Dictionary) -> void:
 	var opening := String(scenario.get("state", "close")) == "open"
 	var raw_ball: Array = scenario.get("ball", [50.0, 70.0])
 	var ball_point := Vector2(float(raw_ball[0]), float(raw_ball[1]))
+	var carrier := _carrier()
+	var gap := float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0))
+	if carrier != null:
+		# The carrier walks the ball forward, looking for a pass.
+		var advance := float(ScenarioData.MATCH_SETTINGS.get("carrier_advance", 4.0))
+		var carried := _player_field_position(carrier) + Vector2(0.0, -advance if opening else advance)
+		carried.y = clampf(carried.y, 5.0, 135.0)
+		var walk := carrier.create_tween()
+		walk.tween_property(carrier, "position", TacticalRules.field_to_world(carried, 0.0), _phase_duration * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for team_key in ["team_players", "opponents"]:
 		var players: Array = _pitch.get(team_key, [])
 		var our_team: bool = String(team_key) == "team_players"
 		for index in range(players.size()):
 			var player := players[index] as Node3D
-			if not is_instance_valid(player) or (our_team and player == _pitch.get("player")):
+			if not is_instance_valid(player) or (our_team and player == _pitch.get("player")) or player == carrier:
 				continue
 			var current := _player_field_position(player)
 			var desired := current
@@ -405,7 +419,8 @@ func _animate_off_ball_runs(scenario: Dictionary) -> void:
 			elif our_team:
 				desired += Vector2((50.0 - current.x) * 0.08, 7.0)
 			elif opening:
-				desired = current.move_toward(ball_point, 5.0 + float(index % 2) * 2.0)
+				# Opponents close in on the ball, but stop a body's width from the carrier.
+				desired = current.move_toward(ball_point, minf(5.0 + float(index % 2) * 2.0, maxf(current.distance_to(ball_point) - gap * 1.5, 0.0)))
 			else:
 				desired += Vector2(0.0, -6.0)
 			desired.x = clampf(desired.x, 5.0, 95.0)
@@ -528,13 +543,16 @@ func _animate_phase_action(result: String, state: String, scenario: Dictionary, 
 	var pass_time := 0.34
 	var skill_time := float(MangaPitch.settings().get("skill_seconds", 1.3))
 	var flight := ball.create_tween()
-	MatchAudio.play_ball()
+	var opening := state == "open"
+	var carrier := _carrier()
 	if scored_goal and result == "good" and is_instance_valid(character):
-		# Pass to the child, dribble, shot.
+		# The team mate passes to the child, who dribbles, then shoots.
 		var feet := character.rig.anchor_position("ball_carry")
 		var goal_mouth := stadium.goal_center if stadium != null else Vector3(0.0, 0.0, -42.0)
 		var target := goal_mouth + Vector3(0.0, ball_height + 1.0, -1.2)
-		_fly_ball(flight, ball, ball.position, feet, pass_time)
+		var kick := _play_ball_from_carrier(flight, carrier, feet, PlayerCharacter.State.PASS)
+		character.face_towards(ball.global_position)
+		_fly_ball(flight, ball, Vector3.INF, feet, pass_time)
 		flight.tween_callback(_start_skill.bind(character, role, true))
 		flight.tween_method(_keep_ball_at_feet.bind(ball, character), 0.0, 1.0, skill_time)
 		flight.tween_callback(func() -> void:
@@ -544,24 +562,54 @@ func _animate_phase_action(result: String, state: String, scenario: Dictionary, 
 		flight.tween_callback(MatchAudio.play_ball)
 		_fly_ball(flight, ball, Vector3.INF, target, 0.48)
 		flight.tween_callback(func() -> void: character.perform(PlayerCharacter.State.CELEBRATE, 0.0, "joy"))
-		return pass_time + skill_time + 0.2 + 0.48 + 0.6
+		return kick + pass_time + skill_time + 0.2 + 0.48 + 0.6
+	# Where the ball goes, and who plays it:
+	# - our ball, child well placed (or nearly): the carrier passes to the child;
+	# - our ball, child badly placed: no pass is on, an opponent steals the ball;
+	# - their ball, child well placed: their pass is intercepted by the child;
+	# - their ball, otherwise: the pass goes through the space the child left
+	#   open (to the opponent nearest the good spot), or into our goal.
 	var destination: Vector3
+	var receiver: PlayerCharacter = null
+	var kick_state := PlayerCharacter.State.PASS
+	var reaches_child := is_instance_valid(character) and (result == "good" or (opening and result == "close"))
 	if scored_goal:
 		var conceded_mouth := stadium.far_goal_center if stadium != null else Vector3(0.0, 0.0, 42.0)
 		destination = conceded_mouth + Vector3(0.0, ball_height + 1.0, 1.2)
-	elif result == "good" and is_instance_valid(character):
+		kick_state = PlayerCharacter.State.SHOT
+	elif reaches_child:
 		destination = character.rig.anchor_position("ball_carry")
-	elif result == "good":
-		var target_point: Array = scenario.get("target", [50.0, 70.0])
-		destination = TacticalRules.field_to_world(Vector2(float(target_point[0]), float(target_point[1])), ball_height)
 	else:
-		var ball_point: Array = scenario.get("ball", [50.0, 70.0])
-		destination = TacticalRules.field_to_world(Vector2(float(ball_point[0]), float(ball_point[1])), ball_height)
+		var from := _player_field_position(carrier) if carrier != null else TacticalRules._scenario_point(scenario, "ball")
+		var aim := from if opening else TacticalRules._scenario_point(scenario, "target")
+		receiver = _nearest_character("opponents", aim, carrier)
+		if receiver != null:
+			destination = receiver.rig.anchor_position("ball_carry")
+		else:
+			destination = TacticalRules.field_to_world(aim, ball_height)
 	var travel_time := 0.48 if scored_goal else pass_time
-	_fly_ball(flight, ball, ball.position, destination, travel_time)
+	if opening and not reaches_child and receiver != null:
+		# Nobody to pass to: the opponent comes in and takes it.
+		receiver.face_towards(ball.global_position)
+		receiver.perform(PlayerCharacter.State.TACKLE, 0.0, "fierce")
+		var steal := ball.create_tween()
+		steal.tween_interval(0.18)
+		_fly_ball(steal, ball, Vector3.INF, destination, travel_time)
+		flight.kill()
+		if is_instance_valid(character):
+			character.perform(PlayerCharacter.State.DEJECTED, 0.0, "sad")
+		return 0.18 + travel_time
+	var kick := _play_ball_from_carrier(flight, carrier, destination, kick_state)
+	_fly_ball(flight, ball, Vector3.INF, destination, travel_time)
+	if receiver != null:
+		receiver.face_towards(ball.global_position)
+		flight.tween_callback(func() -> void:
+			if is_instance_valid(receiver):
+				receiver.perform(PlayerCharacter.State.CONTROL, 0.0, "focused"))
+	travel_time += kick
 	if not is_instance_valid(character):
 		return travel_time
-	if result == "good":
+	if result == "good" or reaches_child:
 		# Right place: the ball arrives and the player controls it; a ball won
 		# fast (other team's ball) ends in a dribble, except for keepers.
 		character.face_towards(ball.global_position)
@@ -573,6 +621,40 @@ func _animate_phase_action(result: String, state: String, scenario: Dictionary, 
 		return travel_time
 	character.perform(PlayerCharacter.State.DEJECTED, 0.0, "sad")
 	return travel_time
+
+## The player carrying the ball (pitch["carrier"]), or null.
+func _carrier() -> PlayerCharacter:
+	var carrier: Variant = _pitch.get("carrier")
+	return carrier as PlayerCharacter if carrier is PlayerCharacter and is_instance_valid(carrier) else null
+
+## The carrier turns to `target` and kicks (`state`: PASS or SHOT); the ball
+## leaves its foot a moment later. Adds the wind-up to `tween` and returns
+## its length (0 without a carrier).
+func _play_ball_from_carrier(tween: Tween, carrier: PlayerCharacter, target: Vector3, state: PlayerCharacter.State) -> float:
+	if carrier == null:
+		MatchAudio.play_ball()
+		return 0.0
+	carrier.face_towards(target)
+	carrier.perform(state, 0.0, "focused")
+	var wind_up := 0.16
+	tween.tween_interval(wind_up)
+	tween.tween_callback(MatchAudio.play_ball)
+	return wind_up
+
+## Nearest character of `team_key` ("team_players" or "opponents") to a field
+## point, other than `skip`.
+func _nearest_character(team_key: String, point: Vector2, skip: Node3D) -> PlayerCharacter:
+	var best: PlayerCharacter = null
+	var best_distance := INF
+	for node: Variant in _pitch.get(team_key, []):
+		var character := node as PlayerCharacter
+		if not is_instance_valid(character) or character == skip or not character.visible:
+			continue
+		var distance := _player_field_position(character).distance_to(point)
+		if distance < best_distance:
+			best_distance = distance
+			best = character
+	return best
 
 func _fly_ball(tween: Tween, ball: Node3D, from: Vector3, to: Vector3, seconds: float) -> void:
 	var flight := {"start": from, "peak": 0.0}

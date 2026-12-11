@@ -30,7 +30,14 @@ const MATCH_SETTINGS: Dictionary = {
 	"presser_clearance": 14.0,
 	# Minimum distance between two players' feet, in field units (≈ 2 world
 	# units, a shoulder width at match scale): bodies never overlap.
-	"min_player_gap": 4.0
+	"min_player_gap": 4.0,
+	# The player carrying the ball stands this far behind it (field units), so
+	# the ball sits at their feet; a player already this close to the ball and
+	# placed on purpose by the situation is the carrier where they stand.
+	"carrier_behind": 1.5,
+	"carrier_reach": 3.0,
+	# Live match: the carrier walks the ball forward this far during a phase.
+	"carrier_advance": 4.0
 }
 
 static func stars_for_accuracy(accuracy: float) -> int:
@@ -213,6 +220,19 @@ static func position_for(team_size: int, position_id: String) -> Dictionary:
 		if String(position.get("id", "")) == position_id:
 			return position
 	return positions_for(team_size)[0]
+
+## The same place in another format: the position with the same id, else
+## the first one with the same role, else the first position.
+static func remap_position(position_id: String, from_team_size: int, to_team_size: int) -> String:
+	var targets := positions_for(to_team_size)
+	for entry: Dictionary in targets:
+		if String(entry.get("id", "")) == position_id:
+			return position_id
+	var role := String(position_for(from_team_size, position_id).get("role", ""))
+	for entry: Dictionary in targets:
+		if String(entry.get("role", "")) == role:
+			return String(entry.get("id", ""))
+	return String(targets[0].get("id", ""))
 
 ## Create eight balanced, shuffled opening/closing decisions.
 static func create_open_close_rounds() -> Array[Dictionary]:

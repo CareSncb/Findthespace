@@ -167,7 +167,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		point = event.position
 		pressed = true
-	if not pressed:
+	if not pressed or MatchAudio.is_over_header(self, point):
 		return
 	for index in range(_options.size()):
 		var screen_point := _screen_for(_options[index]["point"])

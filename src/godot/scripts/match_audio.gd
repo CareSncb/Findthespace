@@ -112,6 +112,10 @@ func create_quick_controls() -> HBoxContainer:
 	controls.add_child(_quick_toggle("VOX", "Voix / Stem", voice_enabled, toggle_voice))
 	return controls
 
+## Asked by the ✕ button of every match header; the main screen confirms,
+## then goes back to the menu.
+signal quit_requested
+
 func create_match_header(title_text: String, player_text: String) -> VBoxContainer:
 	var section := VBoxContainer.new()
 	section.name = "MatchHeader"
@@ -119,6 +123,15 @@ func create_match_header(title_text: String, player_text: String) -> VBoxContain
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	section.add_child(row)
+	var quit := _quick_toggle("✕", "Quitter / Verlaten", true, func() -> void: quit_requested.emit())
+	quit.name = "QuitMatch"
+	# Not a toggle: keep its cross (the shared toggle adds/removes a "×").
+	quit.pressed.connect(func() -> void: quit.text = "✕")
+	quit.add_theme_font_size_override("font_size", 20)
+	var quit_style := MangaUi.panel_style(Color("#b03a2e"), 10, 2)
+	quit_style.shadow_offset = Vector2(2.0, 3.0)
+	quit.add_theme_stylebox_override("normal", quit_style)
+	row.add_child(quit)
 	var title := Label.new()
 	title.text = title_text
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -135,6 +148,12 @@ func create_match_header(title_text: String, player_text: String) -> VBoxContain
 	player.add_theme_font_size_override("font_size", 15)
 	section.add_child(player)
 	return section
+
+## True when `point` lies on the match header of `screen` (title, ✕ and
+## sound buttons): a tap there is for those buttons, never for the pitch.
+func is_over_header(screen: Node, point: Vector2) -> bool:
+	var header := screen.find_child("MatchHeader", true, false) as Control
+	return header != null and header.is_visible_in_tree() and header.get_global_rect().grow(6.0).has_point(point)
 
 func toggle_music() -> void:
 	set_music_volume(_last_music_volume if music_volume <= 0.0 else 0.0)

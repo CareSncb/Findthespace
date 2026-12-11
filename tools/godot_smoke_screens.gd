@@ -89,22 +89,28 @@ func _run_smoke() -> void:
 							failures.append("L’illustration tactique originale n’est pas intégrée au hub d’entraînement.")
 						training_banner_checked = true
 					if screen is MatchHub and not hub_layout_checked:
-						var title_wraps := false
-						for label: Label in screen.find_children("*", "Label", true, false):
-							if label.text == Localization.text("hub_title", session.language):
-								title_wraps = label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
-						var mode_buttons_wrap := false
-						for button: Button in screen.find_children("*", "Button", true, false):
-							if button.text.begins_with(Localization.text("mode_open_close", session.language)):
-								mode_buttons_wrap = button.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and button.custom_minimum_size.y >= 100.0
-						if not title_wraps or not mode_buttons_wrap:
+						# Each way to play is a card whose one-line description wraps,
+						# and the child picks format and position on the menu itself.
+						var mode_card := screen.find_child("Mode_open_close", true, false) as Button
+						var descriptions_wrap := mode_card != null and mode_card.custom_minimum_size.y >= 88.0
+						if mode_card != null:
+							for label: Label in mode_card.find_children("*", "Label", true, false):
+								if label.text == Localization.text("match_instructions", session.language):
+									descriptions_wrap = descriptions_wrap and label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
+						var position_pitch := screen.find_child("PositionPitch", true, false) as PositionPitch
+						var format_chips := screen.find_child("FormatChips", true, false) as ChoiceChips
+						var picker_ok := position_pitch != null and format_chips != null and format_chips.get_child_count() == 3 and position_pitch.find_children("Position_*", "Button", false, false).size() == ScenarioData.positions_for(session.team_size).size()
+						for mode_key: String in ["open_close", "choose_place", "true_match", "live", "training"]:
+							if screen.find_child("Mode_" + mode_key, true, false) == null:
+								picker_ok = false
+						if not descriptions_wrap or not picker_ok:
 							failures.append("Le titre ou les boutons du hub ne s’adaptent pas au texte portrait.")
 						hub_layout_checked = true
 					if screen is OpenCloseMatch and not open_close_layout_checked:
 						var match_header := screen.find_child("MatchHeader", true, false) as VBoxContainer
 						var top_row := match_header.get_child(0) as HBoxContainer if match_header != null and match_header.get_child_count() > 0 else null
-						var quick_controls := top_row.get_child(1) as HBoxContainer if top_row != null and top_row.get_child_count() > 1 else null
-						if top_row == null or quick_controls == null or quick_controls.get_child_count() != 3 or screen._question_label.autowrap_mode != TextServer.AUTOWRAP_WORD_SMART or screen._answer_row.get_child_count() != 2:
+						var quick_controls := top_row.get_child(2) as HBoxContainer if top_row != null and top_row.get_child_count() > 2 else null
+						if top_row == null or top_row.get_node_or_null("QuitMatch") == null or quick_controls == null or quick_controls.get_child_count() != 3 or screen._question_label.autowrap_mode != TextServer.AUTOWRAP_WORD_SMART or screen._answer_row.get_child_count() != 2:
 							failures.append("L’exercice ouvrir/fermer ne conserve pas ses titres, commandes audio et réponses dans une présentation portrait.")
 						open_close_layout_checked = true
 					if screen is ProgressDashboard and not progress_filter_checked:
@@ -130,16 +136,16 @@ func _run_smoke() -> void:
 						progress_filter_checked = true
 					if screen is MatchHub and not daily_limit_ui_checked:
 						await get_tree().process_frame
-						for button: Button in screen.find_children("*", "Button", true, false):
-							if button.text.begins_with(Localization.text("mode_open_close", session.language)) and not button.disabled:
-								failures.append("Le hub laisse démarrer un match alors que le quota est atteint.")
+						var limited_card := screen.find_child("Mode_open_close", true, false) as Button
+						if limited_card == null or not limited_card.disabled:
+							failures.append("Le hub laisse démarrer un match alors que le quota est atteint.")
 						session.daily_match_limit = 0
 						daily_limit_ui_checked = true
 					if screen is LiveMatch and not live_actions_checked:
 						var match_header := screen.find_child("MatchHeader", true, false) as VBoxContainer
 						var top_row := match_header.get_child(0) as HBoxContainer if match_header != null and match_header.get_child_count() > 0 else null
-						var quick_controls := top_row.get_child(1) as HBoxContainer if top_row != null and top_row.get_child_count() > 1 else null
-						if top_row == null or top_row.get_child_count() != 2 or quick_controls == null or quick_controls.get_child_count() != 3 or match_header.get_child_count() != 2 or not (match_header.get_child(1) is Label):
+						var quick_controls := top_row.get_child(2) as HBoxContainer if top_row != null and top_row.get_child_count() > 2 else null
+						if top_row == null or top_row.get_child_count() != 3 or top_row.get_node_or_null("QuitMatch") == null or quick_controls == null or quick_controls.get_child_count() != 3 or match_header.get_child_count() != 2 or not (match_header.get_child(1) is Label):
 							failures.append("L’en-tête du match direct ne réserve pas de rangée lisible à ses commandes audio et au prénom.")
 						var player: Node3D = screen._pitch.get("player")
 						screen._animate_phase_action("good", "open", {"target": [42.0, 38.0]}, false, player)

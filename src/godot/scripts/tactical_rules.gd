@@ -80,6 +80,10 @@ static func set_scenario_players(pitch: Dictionary, session: SessionData, scenar
 			(team_players[index] as Node3D).position = field_to_world(us[index], 0.0)
 		if index < opponents.size() and is_instance_valid(opponents[index]):
 			(opponents[index] as Node3D).position = field_to_world(them[index], 0.0)
+	# pitch["carrier"]: the player with the ball at their feet (null if none).
+	var carrier_index := int(arranged.get("carrier", -1))
+	var carrier_team: Array = team_players if String(arranged.get("carrier_team", "us")) == "us" else opponents
+	pitch["carrier"] = carrier_team[carrier_index] if carrier_index >= 0 and carrier_index < carrier_team.size() and is_instance_valid(carrier_team[carrier_index]) else null
 
 ## Where every player stands for `scenario` (field coordinates), as
 ## {"us": Array[Vector2], "them": Array[Vector2]} in the order of `positions`.
@@ -129,6 +133,26 @@ static func arrange_players(positions: Array, scenario: Dictionary, me_id: Strin
 				spot.x = clampf(target.x + (clearance if spot.x >= target.x else -clearance), 6.0, 94.0)
 			us[presser] = spot
 			fixed_us[presser] = true
+	# The ball is never alone: a player of the team that has it stands on it.
+	var ours := String(scenario.get("state", "")) == "open"
+	var ball_point := _scenario_point(scenario, "ball")
+	var carrier := _ball_carrier(us if ours else them, ball_point, keeper, me if ours else -1, fixed_us if ours else fixed_them, ours)
+	if carrier >= 0:
+		var settings_carrier := ScenarioData.MATCH_SETTINGS
+		var carrier_points: Array[Vector2] = us if ours else them
+		var fixed_carrier: Dictionary = fixed_us if ours else fixed_them
+		if not fixed_carrier.has(carrier):
+			# Behind the ball as seen from the goal it attacks (us: towards y = 0).
+			var behind := float(settings_carrier.get("carrier_behind", 1.5))
+			carrier_points[carrier] = ball_point + Vector2(0.0, behind if ours else -behind)
+		fixed_carrier[carrier] = true
+		# The child never starts inside the carrier: step aside to a body's width.
+		if me >= 0 and not (ours and carrier == me):
+			var gap := float(settings_carrier.get("min_player_gap", 4.0))
+			var away := us[me] - carrier_points[carrier]
+			if away.length() < gap:
+				var direction := away.normalized() if away.length() > 0.001 else Vector2.RIGHT
+				us[me] = carrier_points[carrier] + direction * gap
 	# Bodies never overlap: everyone except the child and the players the
 	# situation places on purpose steps aside to keep a minimum gap.
 	var everyone: Array[Vector2] = []
@@ -142,7 +166,21 @@ static func arrange_players(positions: Array, scenario: Dictionary, me_id: Strin
 	for index: int in fixed_them:
 		fixed.append(us.size() + index)
 	var apart := BallPath.separate(everyone, fixed, float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0)))
-	return {"us": apart.slice(0, us.size()), "them": apart.slice(us.size())}
+	return {"us": apart.slice(0, us.size()), "them": apart.slice(us.size()),
+		"carrier": carrier, "carrier_team": "us" if ours else "them"}
+
+## Index of the player who carries the ball at `ball` in `points` (one team),
+## or -1. A player the situation placed on purpose (`fixed`) within
+## carrier_reach of the ball carries it; otherwise the nearest free player,
+## never the child (`me`) and the keeper only near its own goal.
+static func _ball_carrier(points: Array[Vector2], ball: Vector2, keeper: int, me: int, fixed: Dictionary, ours: bool) -> int:
+	var reach := float(ScenarioData.MATCH_SETTINGS.get("carrier_reach", 3.0))
+	for index: int in fixed:
+		if index != me and points[index].distance_to(ball) <= reach:
+			return index
+	var near_own_goal := ball.y >= 118.0 if ours else ball.y <= 22.0
+	return _nearest(points, ball, func(index: int) -> bool:
+		return index == me or fixed.has(index) or (index == keeper and not near_own_goal))
 
 static func _points(raw: Variant) -> Array[Vector2]:
 	var result: Array[Vector2] = []

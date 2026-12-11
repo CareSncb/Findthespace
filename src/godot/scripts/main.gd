@@ -16,9 +16,12 @@ const COACH_SCENE: PackedScene = preload("res://src/godot/scenes/coach_series_hu
 var _session: SessionData = SessionData.new()
 var _current_screen: Control
 var _last_mode: String = "open_close"
+var _quit_overlay: Control
 
 func _ready() -> void:
 	MangaUi.watch_tree(get_tree())
+	add_child(TouchScroll.new())
+	MatchAudio.quit_requested.connect(_confirm_quit)
 	_session.load_profile()
 	if _session.has_profiles():
 		_show_player_select()
@@ -26,6 +29,9 @@ func _ready() -> void:
 		_create_profile()
 
 func _clear_screen() -> void:
+	if is_instance_valid(_quit_overlay):
+		_quit_overlay.queue_free()
+		_quit_overlay = null
 	if _current_screen != null:
 		_current_screen.queue_free()
 		_current_screen = null
@@ -45,6 +51,69 @@ func _present_screen(screen: Control) -> void:
 	arrive.tween_property(screen, "modulate:a", 1.0, 0.2)
 	arrive.tween_property(screen, "offset_left", 0.0, 0.26).from(48.0)
 	arrive.tween_property(screen, "offset_right", 0.0, 0.26).from(48.0)
+
+## The ✕ of a match: the match pauses and a box asks to continue or leave.
+## Leaving goes back to the menu; the match is not recorded.
+func _confirm_quit() -> void:
+	if _current_screen == null or is_instance_valid(_quit_overlay):
+		return
+	_current_screen.process_mode = Node.PROCESS_MODE_DISABLED
+	var time_scale := Engine.time_scale
+	Engine.time_scale = 1.0
+	DisplayServer.tts_stop()
+	var language := _session.language
+	_quit_overlay = Control.new()
+	_quit_overlay.name = "QuitOverlay"
+	_quit_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_quit_overlay)
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.62)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_quit_overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_quit_overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 320.0
+	var style := MangaUi.panel_style(MangaUi.PAPER, 16, 4)
+	style.content_margin_left = 22.0
+	style.content_margin_right = 22.0
+	style.content_margin_top = 20.0
+	style.content_margin_bottom = 20.0
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = Localization.text("quit_match_title", language)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", MangaUi.HEADLINE_FONT)
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", MangaUi.INK)
+	box.add_child(title)
+	var note := Label.new()
+	note.text = Localization.text("quit_match_note", language)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 17)
+	note.add_theme_color_override("font_color", MangaUi.INK)
+	box.add_child(note)
+	var stay := _result_button(Localization.text("quit_continue", language), Color("#1f7a4a"))
+	stay.name = "QuitContinue"
+	stay.pressed.connect(func() -> void:
+		_quit_overlay.queue_free()
+		_quit_overlay = null
+		if _current_screen != null:
+			_current_screen.process_mode = Node.PROCESS_MODE_INHERIT
+		Engine.time_scale = time_scale)
+	box.add_child(stay)
+	var leave := _result_button(Localization.text("quit_leave", language), Color("#b03a2e"))
+	leave.name = "QuitLeave"
+	leave.pressed.connect(_show_hub)
+	box.add_child(leave)
+	for button: Button in [stay, leave]:
+		button.pressed.connect(MatchAudio.play_tap)
 
 func _apply_safe_area(screen: Control) -> void:
 	ScreenSafeArea.apply_to_screen(screen)
