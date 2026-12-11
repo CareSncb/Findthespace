@@ -15,10 +15,27 @@ var _team_goals := 0
 var _opponent_goals := 0
 var _remaining := 0.0
 var _phase_duration := 0.0
-var _feedback_remaining := 0.0
 var _halftime_remaining := 0.0
-var _half_time_shown := false
-var _answered := false
+## True when no decision is open (between phases, half-time, scenes).
+var _answered := true
+## The decision of the phase is open: touches move the child.
+var _deciding := false
+## The last place the child asked for this phase (Vector2.INF: none).
+var _last_tap := Vector2.INF
+## Scenes move the child themselves: no finger steering then.
+var _child_scripted := false
+## Who has the ball (null while it travels or after a kick-off reset).
+var _ball_owner: PlayerCharacter = null
+var _ball_flying := false
+var _pass_done := false
+## Web pace: mistakes give a little more time, fast good reads a little less.
+var _pace := 1.0
+## Wrong or late answers in a row (the yellow zone shows after two).
+var _bad_run := 0
+## How often each moment came up (web G.used).
+var _used: Dictionary = {}
+var _runs: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
 var _finished := false
 var _pitch: Dictionary = {}
 var _move_target := Vector2(50.0, 100.0)
@@ -56,9 +73,9 @@ func _ready() -> void:
 	_build_pitch()
 	_build_interface()
 	_build_spirit()
-	_rounds = _create_live_rounds()
-	_show_phase()
+	_rng.randomize()
 	set_process(true)
+	_run_live()
 
 func _build_pitch() -> void:
 	var viewport := MangaPitch.create_view(self)
@@ -221,34 +238,6 @@ func _refresh_spirit() -> void:
 	if fill != null:
 		fill.bg_color = Color("#ffd23f") if full else Color("#ff8a1f")
 
-func _create_live_rounds() -> Array[Dictionary]:
-	var pool := ScenarioData.tactical_scenarios_for(_session.team_size, _session.position_id)
-	var open_pool: Array[Dictionary] = []
-	var close_pool: Array[Dictionary] = []
-	for scenario: Dictionary in pool:
-		if String(scenario.get("state", "")) == "open":
-			open_pool.append(scenario)
-		else:
-			close_pool.append(scenario)
-	open_pool.shuffle()
-	close_pool.shuffle()
-	var rounds: Array[Dictionary] = []
-	var open_index := 0
-	var close_index := 0
-	var starts_open := randi_range(0, 1) == 0
-	var count := int(ScenarioData.MATCH_SETTINGS["live_phase_count"])
-	for phase in range(count):
-		var is_open := (phase % 2 == 0) == starts_open
-		var selected: Dictionary
-		if is_open:
-			selected = open_pool[open_index % open_pool.size()]
-			open_index += 1
-		else:
-			selected = close_pool[close_index % close_pool.size()]
-			close_index += 1
-		rounds.append(selected)
-	return rounds
-
 func _process(delta: float) -> void:
 	if is_instance_valid(_screen_fx):
 		_screen_fx.set("moving", false)
@@ -268,39 +257,660 @@ func _process(delta: float) -> void:
 		return
 	_camera_return = maxf(0.0, _camera_return - delta)
 	_update_camera(delta)
-	if _halftime_remaining > 0.0:
-		_halftime_remaining = maxf(0.0, _halftime_remaining - delta)
-		if _halftime_remaining <= 0.0:
-			_begin_phase()
-		return
-	if _answered:
-		_feedback_remaining = maxf(0.0, _feedback_remaining - delta)
-		if _feedback_remaining <= 0.0:
-			_round_index += 1
-			_show_phase()
-		return
-	if _rounds.is_empty() or _round_index >= _rounds.size():
-		return
-	_remaining = maxf(0.0, _remaining - delta)
-	_progress.value = _remaining
-	# Until the answer, the ball stays at the feet of the player carrying it.
-	var carrier := _carrier()
-	if carrier != null and not _answered:
-		_keep_ball_at_feet(0.0, _pitch.get("ball"), carrier)
+	# The ball stays at the feet of whoever has it.
+	if _ball_owner != null and is_instance_valid(_ball_owner) and not _ball_flying:
+		_keep_ball_at_feet(0.0, _ball_node(), _ball_owner)
+	if _deciding:
+		_remaining = maxf(0.0, _remaining - delta)
+		_progress.value = _remaining
 	var player: Node3D = _pitch.get("player")
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not _child_scripted:
 		var current := _player_field_position(player)
 		var next := current.move_toward(_move_target, float(ScenarioData.MATCH_SETTINGS["live_player_speed"]) * delta)
 		# The child's player slides around the others instead of walking through them.
 		next = BallPath.push_out(next, _other_field_positions(player), float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0)))
-		var movement := next - current
-		var running := movement.length() > 0.05 and not _answered
+		var running := next.distance_to(current) > 0.05
 		if is_instance_valid(_screen_fx):
-			_screen_fx.set("moving", running)
+			_screen_fx.set("moving", running and _deciding)
 		# The manga player runs, turns and stops from its own motion (track_motion).
 		player.position = TacticalRules.field_to_world(next, 0.0)
-	if _remaining <= 0.0:
-		_resolve_phase()
+
+## Moments of the child's role for this format (all themes, as the web live match).
+func _live_pool() -> Array[Dictionary]:
+	var slot := ScenarioData.position_for(_session.team_size, _session.position_id)
+	return ScenarioData.role_pool(_session.team_size, String(slot.get("role", "CM")))
+
+## The whole live match, ported from the web game's runLive: one long match
+## where every phase starts where the last one ended (the ball's new carrier
+## and spot pick the next moment), with a half-time kick-off.
+func _run_live() -> void:
+	var slot := ScenarioData.position_for(_session.team_size, _session.position_id)
+	var pool := _live_pool()
+	var phases := int(ScenarioData.MATCH_SETTINGS["live_phase_count"])
+	var half := phases / 2
+	var first_ball := "open" if _rng.randf() < 0.5 else "close"
+	var st := {"poss": first_ball, "target": Vector2(50.0, 76.0) if first_ball == "open" else Vector2(50.0, 62.0), "turn": false, "counter": false}
+	_kickoff_reset()
+	for k in range(phases):
+		if k == half:
+			_answered = true
+			MatchAudio.play_whistle()
+			_prompt.text = Localization.text("live_half_time", _session.language)
+			_show_toast(Localization.text("live_half_time", _session.language), "close")
+			_halftime_remaining = 1.1
+			await _wait(1.1)
+			if not is_inside_tree():
+				return
+			_halftime_remaining = 0.0
+			_kickoff_reset()
+			var second := "close" if first_ball == "open" else "open"
+			st = {"poss": second, "target": Vector2(50.0, 76.0) if second == "open" else Vector2(50.0, 62.0), "turn": false, "counter": false}
+			MatchAudio.play_whistle()
+		_round_index = k
+		var pick := WebRules.pick_live(pool, slot, String(st["poss"]), st["target"], _used, _rng)
+		if pick.is_empty():
+			break
+		st = await _flow_phase(pick, st)
+		if st.is_empty() or not is_inside_tree():
+			return
+	MatchAudio.play_whistle()
+	_finish_match()
+
+## One phase (web flowPhase): both teams flow into the moment's shape, the
+## ball goes to its carrier, and the child has the decision time to run to
+## the right place. Returns the next phase's possession (web `st`).
+func _flow_phase(pick: Dictionary, st: Dictionary) -> Dictionary:
+	_answered = false
+	_child_scripted = false
+	var phases := int(ScenarioData.MATCH_SETTINGS["live_phase_count"])
+	var blend := float(_round_index) / maxf(float(phases - 1), 1.0)
+	var total := lerpf(float(ScenarioData.MATCH_SETTINGS["live_time_start"]), float(ScenarioData.MATCH_SETTINGS["live_time_end"]), blend) * clampf(_pace, 0.85, 1.25)
+	var c := WebRules.compose(pick["sit"], _session.team_size, _session.position_id, _rng, 1 if bool(pick["flip"]) else 0)
+	_support_the_ball(c)
+	var scenario := ScenarioData.from_composition(pick["sit"], c)
+	if _round_index < _rounds.size():
+		_rounds[_round_index] = scenario
+	else:
+		_rounds.append(scenario)
+	_pitch["scenario"] = scenario
+	var us: Array = _pitch.get("team_players", [])
+	var them: Array = _pitch.get("opponents", [])
+	var me: Node3D = _pitch.get("player")
+	# Everyone except the child flows into the new shape at running speed.
+	for i in range(us.size()):
+		if us[i] != me:
+			_run_to(us[i], c["us"][i], 0.38, 1.5)
+	for i in range(them.size()):
+		_run_to(them[i], c["them"][i], 0.38, 1.5)
+	var is_open := bool(c["is_open"])
+	var carrier := (us if is_open else them)[int(c["carrier"])] as PlayerCharacter
+	var carrier_spot: Vector2 = c["us" if is_open else "them"][int(c["carrier"])]
+	# After two mistakes in a row a yellow zone shows roughly where to go.
+	var hint := _bad_run >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"])
+	scenario.erase("hint")
+	if hint:
+		var r := WebRules.radius(_session.team_size).x
+		var ideal: Vector2 = c["ideal"]
+		scenario["hint"] = [clampf(ideal.x + (_rng.randf() - 0.5) * r * 0.9, 6.0, 94.0), clampf(ideal.y + (_rng.randf() - 0.5) * r * 0.9, 8.0, 134.0), r * 1.7]
+	_pitch["hint_visible"] = hint
+	_pitch["show_target"] = false
+	_update_score_line()
+	_prompt.text = Localization.text("your_team_has_ball" if is_open else "other_team_has_ball", _session.language)
+	_show_toast(Localization.text("live_hint_zone" if hint else ("live_get_free" if is_open else "live_close_down"), _session.language), "plain")
+	MatchAudio.play_call()
+	_markers.queue_redraw()
+	# The choice is open from now on, even while the ball is travelling.
+	_phase_duration = total
+	_remaining = total
+	_progress.max_value = total
+	_progress.value = total
+	_decision_started_ms = Time.get_ticks_msec()
+	_first_move_ms = -1
+	_last_tap = Vector2.INF
+	if is_instance_valid(me):
+		_move_target = _player_field_position(me)
+	_deciding = true
+	_pass_done = false
+	_ball_to_carrier(carrier, carrier_spot, is_open, total)
+	_drift_towards_ball(carrier, total)
+	while _remaining > 0.0:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return {}
+	_deciding = false
+	_answered = true
+	while not _pass_done:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return {}
+	var answer := {}
+	var ms := (_first_move_ms - _decision_started_ms) if _first_move_ms >= 0 else int(total * 1000.0)
+	if _last_tap != Vector2.INF:
+		answer = {"kind": "tap", "point": _last_tap}
+	else:
+		# No touch: only standing really well counts, so waiting never wins.
+		var here := _player_field_position(me) if is_instance_valid(me) else Vector2(50.0, 70.0)
+		var judged := WebRules.judge(c, {"kind": "tap", "point": here})
+		var near := here.distance_to(judged["best"])
+		answer = {"kind": "tap", "point": here} if judged["res"] == "good" and near <= WebRules.radius(_session.team_size).x * 0.55 else {"kind": "late"}
+	return await _flow_resolve(c, answer, ms, total, carrier, st)
+
+## Team mates support the ball like a real team (web flowPhase): forwards go
+## ahead of it, the back line moves up behind it, never onto a good spot.
+func _support_the_ball(c: Dictionary) -> void:
+	var slots: Array = ScenarioData.positions_for(_session.team_size)
+	var by: float = c["ball"].y
+	var goods: Array[Vector2] = [c["ideal"]]
+	for alt: Dictionary in c["alts"]:
+		goods.append(alt["p"])
+	var us: Array = c["us"]
+	for i in range(us.size()):
+		if i == int(c["me_idx"]) or i == 0 or (bool(c["is_open"]) and i == int(c["carrier"])):
+			continue
+		var role := String(slots[i].get("role", ""))
+		var o: Vector2 = us[i]
+		var y := o.y
+		if bool(c["is_open"]):
+			if role == "ST":
+				y = minf(y, maxf(16.0, by - 16.0))
+			elif role == "W" or role == "CM":
+				y = minf(y, maxf(22.0, by - 7.0))
+			else:
+				y = minf(y, maxf(40.0, by + 24.0))
+		elif role == "ST":
+			y = maxf(y, minf(by - 4.0, 70.0))
+		elif role == "W" or role == "CM":
+			y = maxf(y, minf(by + 6.0, 104.0))
+		var q := Vector2(o.x, clampf(y, 10.0, 128.0))
+		if is_equal_approx(q.y, o.y):
+			continue
+		var free := true
+		for g in goods:
+			if g.distance_to(q) < 14.0:
+				free = false
+		for j in range(us.size()):
+			if j != i and (us[j] as Vector2).distance_to(q) < 9.0:
+				free = false
+		if free:
+			us[i] = q
+
+## The ball goes to the phase's carrier: a pass between team mates, or it
+## rolls to him after a turnover; then he carries it on while the child
+## decides (web flowPhase passP). Sets _pass_done when the ball is his.
+func _ball_to_carrier(carrier: PlayerCharacter, spot: Vector2, is_open: bool, total: float) -> void:
+	var start_ms := Time.get_ticks_msec()
+	var previous := _ball_owner
+	if previous == carrier:
+		_run_to(carrier, spot, 0.3, 0.9)
+	else:
+		_run_to(carrier, spot, 0.26, 0.8)
+		var far := _ball_field().distance_to(spot)
+		if previous != null and _team_of(previous) == _team_of(carrier):
+			await _kick(spot, clampf(far * 0.007, 0.3, 0.85))
+		else:
+			_ball_owner = null
+			await _roll(spot, clampf(far * 0.01, 0.26, 0.8))
+		if not is_inside_tree():
+			return
+		_set_owner(carrier)
+		carrier.perform(PlayerCharacter.State.CONTROL, 0.0, "focused")
+	_pass_done = true
+	# The carrier keeps moving with the ball while the child decides.
+	var left := total - float(Time.get_ticks_msec() - start_ms) / 1000.0
+	if _deciding and left > 0.25 and carrier != _keeper(_team_of(carrier)):
+		var here := _player_field_position(carrier)
+		var walk := create_tween()
+		_track(carrier, walk)
+		walk.tween_property(carrier, "position", TacticalRules.field_to_world(Vector2(here.x, clampf(here.y + (-7.0 if is_open else 7.0), 8.0, 132.0)), 0.0), left)
+
+## A moment into the phase, everyone not running edges towards the ball.
+func _drift_towards_ball(carrier: PlayerCharacter, total: float) -> void:
+	await _wait(0.7)
+	if not _deciding or not is_inside_tree():
+		return
+	var left := maxf(0.3, _remaining)
+	var ball := _ball_field()
+	var index := 0
+	for key in ["team_players", "opponents"]:
+		for node: Variant in _pitch.get(key, []):
+			index += 1
+			var body := node as Node3D
+			if body == carrier or body == _pitch.get("player") or body == _keeper(String(key)) or _is_running(body):
+				continue
+			var at := _player_field_position(body)
+			var to := Vector2(clampf(at.x + (ball.x - at.x) * 0.06 + sin(index * 2.3) * 1.6, 5.0, 95.0), clampf(at.y + (ball.y - at.y) * 0.06 + cos(index * 1.7) * 1.6, 8.0, 132.0))
+			var drift := create_tween()
+			_track(body, drift)
+			drift.tween_property(body, "position", TacticalRules.field_to_world(to, 0.0), left)
+
+## What happens after the decision (web flowResolve): the score of the
+## answer, then the ball moves on (pass, shot, goal, turnover, save) and the
+## next phase's possession and ball spot are returned.
+func _flow_resolve(c: Dictionary, answer: Dictionary, ms: int, total: float, carrier: PlayerCharacter, st: Dictionary) -> Dictionary:
+	var judged := WebRules.judge(c, answer)
+	var res := String(judged["res"])
+	var is_open := bool(c["is_open"])
+	var good := res == "good"
+	var fast := float(ms) < total * 500.0
+	var bad := res == "wrong" or res == "late"
+	var me := _pitch.get("player") as PlayerCharacter
+	var role := String(c["role"])
+	_child_scripted = true
+	# Pace: mistakes slow the next phases a little, fast good reads speed them up.
+	_bad_run = _bad_run + 1 if bad else 0
+	_pace = clampf(_pace * (1.12 if bad else (0.95 if good and fast else 1.0)), 0.8, 1.4)
+	_scenario_events.append({"id": String(c["id"]), "state": String(c["state"]), "correct": good, "response_ms": ms if answer.get("kind") != "late" else -1})
+	if good:
+		_correct += 1
+		_consecutive_errors = 0
+		MatchAudio.play_correct()
+	elif bad:
+		_consecutive_errors += 1
+		MatchAudio.play_miss()
+	if res != "close":
+		_spirit.register_decision(good, ms if answer.get("kind") != "late" else -1)
+	var tip: Dictionary = judged["tip"]
+	var tip_text := String(tip.get(_session.language, ""))
+	if good:
+		var cheer := Localization.text("live_good" if tip == c["tip"] else "live_also_good", _session.language)
+		_show_toast(cheer + ("  " + Localization.text("live_quick_switch", _session.language) if bool(st.get("turn", false)) else ""), "good")
+	elif res == "close":
+		_show_toast(Localization.text("live_close", _session.language), "close")
+	else:
+		_show_toast((Localization.text("too_late", _session.language) + " " if res == "late" else "") + tip_text, "bad")
+	_pitch["show_target"] = not good
+	_markers.queue_redraw()
+	if not good:
+		MatchAudio.speak(tip_text, _session.language)
+	_team_shift(c, carrier)
+	var r := _rng.randf()
+	var us: Array = _pitch.get("team_players", [])
+	var them: Array = _pitch.get("opponents", [])
+	var my_spot := _player_field_position(me)
+	if is_open:
+		if good:
+			# Free: the child gets the ball. Near their goal it becomes a shot,
+			# from deep the child's pass finds the striker.
+			if r < (0.2 if role == "GK" else (0.5 if my_spot.y < 74.0 else 0.32)):
+				var scored := await _flow_shot(true, fast)
+				if not is_inside_tree():
+					return {}
+				_show_toast(Localization.text("live_goal_by" if scored else "live_assist_by", _session.language) % _session.player_name, "good")
+				return {"poss": "close", "target": Vector2(50.0, 62.0), "turn": false, "counter": false}
+			await _pass_to(me)
+			if _rng.randf() < 0.22:
+				var lost := await _mate_loses()
+				if not is_inside_tree():
+					return {}
+				_show_toast(Localization.text("live_lost_close", _session.language), "bad")
+				return {"poss": "close", "target": lost, "turn": true, "counter": false}
+			var at := _player_field_position(me)
+			return {"poss": "open", "target": Vector2(clampf(at.x, 10.0, 90.0), clampf(at.y - 16.0, 20.0, 130.0)), "turn": false, "counter": bool(st.get("counter", false))}
+		# Not free: the team plays on without the child; sometimes the ball is lost.
+		if _rng.randf() < (0.2 if res == "close" else 0.42):
+			var cut := await _intercept(carrier, me)
+			return {} if not is_inside_tree() else {"poss": "close", "target": cut, "turn": true, "counter": false}
+		if _ball_field().y < 56.0 and _rng.randf() < 0.16:
+			await _flow_shot(false, false)
+			return {} if not is_inside_tree() else {"poss": "close", "target": Vector2(50.0, 62.0), "turn": false, "counter": false}
+		var mate := _freest_mate()
+		await _pass_to(mate)
+		var mate_spot := _player_field_position(mate)
+		return {} if not is_inside_tree() else {"poss": "open", "target": Vector2(clampf(mate_spot.x, 10.0, 90.0), clampf(mate_spot.y - 6.0, 20.0, 130.0)), "turn": false, "counter": false}
+	if good:
+		await _win_ball(me, fast and role != "GK")
+		return {} if not is_inside_tree() else {"poss": "open", "target": _player_field_position(me), "turn": true, "counter": true}
+	if res == "close":
+		await _save_ball()
+		_show_toast(Localization.text("live_saved_open", _session.language), "close")
+		return {} if not is_inside_tree() else {"poss": "open", "target": _ball_field(), "turn": true, "counter": false}
+	if _ball_field().y > 88.0 or r < 0.22:
+		await _conceded(carrier)
+		return {} if not is_inside_tree() else {"poss": "open", "target": Vector2(50.0, 76.0), "turn": false, "counter": false}
+	# They keep playing: a pass forward, or the carrier runs at our goal.
+	var carrier_spot := _player_field_position(carrier)
+	var forward: PlayerCharacter = null
+	for node: Variant in them:
+		var other := node as PlayerCharacter
+		if other == carrier or other == _keeper("opponents"):
+			continue
+		var y := _player_field_position(other).y
+		if y > carrier_spot.y + 4.0 and (forward == null or y > _player_field_position(forward).y):
+			forward = other
+	if forward != null and _rng.randf() < 0.6:
+		var fw := _player_field_position(forward)
+		var to := Vector2(fw.x, clampf(fw.y + 8.0, 20.0, 106.0))
+		_run_to(forward, to, 0.22, 0.52)
+		await _kick(to, clampf(_ball_field().distance_to(to) * 0.006, 0.28, 0.7))
+		if not is_inside_tree():
+			return {}
+		_set_owner(forward)
+		return {"poss": "close", "target": to, "turn": false, "counter": false}
+	var run_to := Vector2(clampf(50.0 + (carrier_spot.x - 50.0) * 0.7, 8.0, 92.0), clampf(carrier_spot.y + 18.0, 20.0, 104.0))
+	await _run_to(carrier, run_to, 0.3, 0.7).finished
+	return {} if not is_inside_tree() else {"poss": "close", "target": run_to, "turn": false, "counter": false}
+
+## After the answer the team mates take their next shape (web teamShift).
+func _team_shift(c: Dictionary, carrier: PlayerCharacter) -> void:
+	var us: Array = _pitch.get("team_players", [])
+	var ball := _ball_field()
+	for i in range(us.size()):
+		var mate := us[i] as Node3D
+		if mate == carrier or mate == _pitch.get("player") or i == 0 or i == int(c["presser"]):
+			continue
+		var at := _player_field_position(mate)
+		if bool(c["is_open"]):
+			_run_to(mate, Vector2(clampf(50.0 + (at.x - 50.0) * 1.18, 5.0, 95.0), clampf(at.y - 5.0, 10.0, 128.0)), 0.6, 1.1)
+		else:
+			var cx := 50.0 + (ball.x - 50.0) * 0.3
+			_run_to(mate, Vector2(cx + (at.x - cx) * 0.82, clampf(at.y + 4.0, 10.0, 128.0)), 0.6, 1.1)
+
+## A pass to `target`, who controls it (web flowPassTo).
+func _pass_to(target: PlayerCharacter) -> void:
+	var spot := _player_field_position(target)
+	var far := _ball_field().distance_to(spot)
+	target.face_towards(_ball_node().global_position)
+	await _kick(spot, clampf(far * 0.0065, 0.26, 0.7))
+	if not is_inside_tree():
+		return
+	_set_owner(target)
+	target.perform(PlayerCharacter.State.CONTROL, 0.0, "focused")
+
+## A shot at their goal (web flowShot). `via_me`: the ball comes to the
+## child first; from deep the child's pass finds the striker, who scores.
+## A full Spirit gauge turns the child's own shot into a special technique.
+## Returns whether the child scored.
+func _flow_shot(via_me: bool, fast: bool) -> bool:
+	var me := _pitch.get("player") as PlayerCharacter
+	if via_me:
+		await _pass_to(me)
+		if not is_inside_tree():
+			return false
+	var shooter := me
+	var scored := true
+	if not via_me or _player_field_position(me).y > 64.0:
+		scored = false
+		shooter = _most_advanced_mate()
+		var to := Vector2(clampf(_player_field_position(shooter).x, 28.0, 72.0), 30.0)
+		_run_to(shooter, to, 0.3, 0.7)
+		await _kick(to, clampf(_ball_field().distance_to(to) * 0.006, 0.38, 0.75))
+		if not is_inside_tree():
+			return false
+		_set_owner(shooter)
+	else:
+		var at := _player_field_position(me)
+		var to := Vector2(clampf(at.x + (50.0 - at.x) * 0.5, 12.0, 88.0), maxf(22.0, minf(at.y - 8.0, 34.0)))
+		if _spirit.is_full() and not _stage.is_playing():
+			var technique := MatchTechniqueStage.choose(MangaPitch.catalog(), me.data, String(ScenarioData.position_for(_session.team_size, _session.position_id).get("role", "")), _session.stars_earned, "open")
+			if technique != null and _stage.play(technique, me):
+				_spirit.consume()
+				_technique_banner.text = "" if MatchTechniqueStage.shouts_its_name(technique) else "⚡ " + technique.display_name(_session.language).to_upper()
+				var outcome: Array = await _stage.finished
+				if not is_inside_tree():
+					return false
+				if bool(outcome[1]):
+					await _goal(true, me)
+					return true
+				_set_owner(me)
+		elif fast:
+			_start_skill(me, String(ScenarioData.position_for(_session.team_size, _session.position_id).get("role", "")), true)
+			await _wait(float(MangaPitch.settings().get("skill_seconds", 1.3)))
+			if not is_inside_tree():
+				return false
+		await _run_to(me, to, 0.24, 0.65).finished
+		if not is_inside_tree():
+			return false
+	if not via_me:
+		_show_toast(Localization.text("live_goal_without_you", _session.language), "close")
+	var aim := Vector2(50.0 + _rng.randf_range(-6.0, 6.0), -1.5)
+	_keeper_dive("opponents", aim)
+	await _kick(aim, 0.32, true)
+	if not is_inside_tree():
+		return false
+	await _goal(true, shooter)
+	return scored
+
+## The team mate furthest forward gets the ball and loses it (web flowMateLoses).
+func _mate_loses() -> Vector2:
+	var mate := _most_advanced_mate()
+	var at := _player_field_position(mate)
+	var to := Vector2(clampf(at.x, 10.0, 90.0), clampf(at.y - 3.0, 18.0, 124.0))
+	_run_to(mate, to, 0.22, 0.52)
+	await _kick(to, clampf(_ball_field().distance_to(to) * 0.006, 0.3, 0.7))
+	if not is_inside_tree():
+		return to
+	_set_owner(mate)
+	var fight := Vector2(clampf(to.x + (50.0 - to.x) * 0.2, 8.0, 92.0), clampf(to.y - 7.0, 14.0, 124.0))
+	var thief := _nearest_character("opponents", fight, _keeper("opponents"))
+	_run_to(thief, fight + Vector2(1.0, -1.5), 0.42, 0.42)
+	await _run_to(mate, fight + Vector2(0.0, 1.5), 0.44, 0.44).finished
+	thief.perform(PlayerCharacter.State.TACKLE, 0.0, "fierce")
+	_set_owner(thief)
+	MatchAudio.play_miss()
+	return _player_field_position(thief)
+
+## The pass to the child is cut: an opponent steps into the line (web flowIntercept).
+func _intercept(carrier: PlayerCharacter, me: PlayerCharacter) -> Vector2:
+	var a := _player_field_position(carrier)
+	var b := _player_field_position(me)
+	var axis := b - a
+	var length_squared := maxf(axis.length_squared(), 1.0)
+	var thief: PlayerCharacter = null
+	var best := INF
+	var cut := (a + b) * 0.5
+	for node: Variant in _pitch.get("opponents", []):
+		var other := node as PlayerCharacter
+		if other == _keeper("opponents"):
+			continue
+		var at := _player_field_position(other)
+		var u := clampf((at - a).dot(axis) / length_squared, 0.3, 0.9)
+		var on_line := a + axis * u
+		if at.distance_to(on_line) < best:
+			best = at.distance_to(on_line)
+			thief = other
+			cut = on_line
+	_run_to(thief, cut, 0.38, 0.38)
+	thief.perform(PlayerCharacter.State.TACKLE, 0.0, "fierce")
+	await _kick(cut, clampf(_ball_field().distance_to(cut) * 0.006, 0.28, 0.62))
+	if not is_inside_tree():
+		return cut
+	_set_owner(thief)
+	me.perform(PlayerCharacter.State.DEJECTED, 0.0, "sad")
+	return cut
+
+## The child wins the ball (web flowWin, with sceneWin's dribble when fast).
+func _win_ball(me: PlayerCharacter, dribble: bool) -> void:
+	me.perform(PlayerCharacter.State.TACKLE, 0.0, "fierce")
+	await _kick(_player_field_position(me), clampf(_ball_field().distance_to(_player_field_position(me)) * 0.006, 0.26, 0.62))
+	if not is_inside_tree():
+		return
+	_set_owner(me)
+	me.perform(PlayerCharacter.State.CONTROL, 0.0, "focused")
+	if dribble:
+		_start_skill(me, String(ScenarioData.position_for(_session.team_size, _session.position_id).get("role", "")), true)
+		await _wait(float(MangaPitch.settings().get("skill_seconds", 1.3)))
+
+## Nearly right: a team mate (or the keeper near goal) rescues the ball (web flowSave).
+func _save_ball() -> void:
+	var saver := _keeper("team_players")
+	if _ball_field().y <= 88.0:
+		var ball := _ball_field()
+		var best := INF
+		for node: Variant in _pitch.get("team_players", []):
+			var mate := node as PlayerCharacter
+			if mate == _pitch.get("player") or mate == _keeper("team_players"):
+				continue
+			if _player_field_position(mate).distance_to(ball) < best:
+				best = _player_field_position(mate).distance_to(ball)
+				saver = mate
+	await _pass_to(saver)
+
+## They run at our goal and score (web flowConceded).
+func _conceded(carrier: PlayerCharacter) -> void:
+	var at := _player_field_position(carrier)
+	await _run_to(carrier, Vector2(50.0 + (at.x - 50.0) * 0.55, maxf(at.y, 108.0)), 0.26, 0.7).finished
+	if not is_inside_tree():
+		return
+	var aim := Vector2(56.0, 141.5)
+	_keeper_dive("team_players", aim)
+	await _kick(aim, 0.32, true)
+	if not is_inside_tree():
+		return
+	await _goal(false, carrier)
+
+## A goal: score, crowd, both teams react, then the kick-off spot.
+func _goal(ours: bool, scorer: PlayerCharacter) -> void:
+	if ours:
+		_team_goals += 1
+	else:
+		_opponent_goals += 1
+	MatchAudio.play_goal()
+	if is_instance_valid(_screen_fx):
+		_screen_fx.call("trigger_impact", true)
+	_animate_team_reactions(ours, null if ours else _pitch.get("player"))
+	if ours and is_instance_valid(scorer):
+		scorer.perform(PlayerCharacter.State.CELEBRATE, 0.0, "joy")
+	_update_score_line(true)
+	_prompt.text = Localization.text("live_goal_banner", _session.language)
+	await _wait(0.9 if ours else 0.7)
+	if is_inside_tree():
+		_kickoff_reset()
+
+## The keeper of `team_key` dives towards `aim` (a field point).
+func _keeper_dive(team_key: String, aim: Vector2) -> void:
+	var keeper := _keeper(team_key)
+	if keeper == null:
+		return
+	var at := _player_field_position(keeper)
+	var side := 1.0 if aim.x < 50.0 else -1.0
+	_run_to(keeper, Vector2(50.0 + side * 9.0, at.y), 0.36, 0.36)
+	keeper.perform(PlayerCharacter.State.SAVE, 0.0, "fierce")
+
+## The ball back on the centre spot, nobody's (web kickoffReset).
+func _kickoff_reset() -> void:
+	_set_owner(null)
+	var ball := _ball_node()
+	if is_instance_valid(ball):
+		ball.position = TacticalRules.field_to_world(Vector2(50.0, 70.0), MangaPitch.ball_radius())
+
+## The owner of the ball kicks it to `target` (web kick): he turns, swings,
+## and only then does the ball leave his foot. `power`: a shot.
+func _kick(target: Vector2, seconds: float, power: bool = false) -> void:
+	var kicker := _ball_owner
+	var destination := TacticalRules.field_to_world(target, MangaPitch.ball_radius())
+	if kicker != null:
+		kicker.face_towards(destination)
+		kicker.perform(PlayerCharacter.State.SHOT if power else PlayerCharacter.State.PASS, 0.0, "fierce" if power else "focused")
+		await _wait(0.165 if power else 0.14)
+		if not is_inside_tree():
+			return
+	await _roll(target, seconds)
+
+## The ball travels to `target` on its own, over anyone in the way.
+func _roll(target: Vector2, seconds: float) -> void:
+	_set_owner(null)
+	MatchAudio.play_ball()
+	var ball := _ball_node()
+	_ball_flying = true
+	var flight := ball.create_tween()
+	_fly_ball(flight, ball, Vector3.INF, TacticalRules.field_to_world(target, MangaPitch.ball_radius()), seconds)
+	await flight.finished
+	_ball_flying = false
+
+## `node` runs to the field point (web runTo): the time follows the distance
+## at the web run speed, between `min_s` and `max_s`. A new run replaces the
+## last one. Returns the run's tween.
+func _run_to(node: Node3D, point: Vector2, min_s: float, max_s: float) -> Tween:
+	var to := Vector2(clampf(point.x, 3.0, 97.0), clampf(point.y, 2.0, 138.0))
+	var seconds := clampf(_player_field_position(node).distance_to(to) / WebRules.tune("run_speed", 38.0) + 0.16, min_s, max_s)
+	var run := create_tween()
+	_track(node, run)
+	run.tween_property(node, "position", TacticalRules.field_to_world(to, 0.0), seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return run
+
+## Remember `tween` as the one moving `node`, stopping the previous one.
+func _track(node: Node3D, tween: Tween) -> void:
+	var previous: Variant = _runs.get(node)
+	if previous is Tween and (previous as Tween).is_valid():
+		(previous as Tween).kill()
+	_runs[node] = tween
+
+func _is_running(node: Node3D) -> bool:
+	var run: Variant = _runs.get(node)
+	return run is Tween and (run as Tween).is_valid() and (run as Tween).is_running()
+
+## Wait `seconds` of match time (paused with the screen).
+func _wait(seconds: float) -> void:
+	var timer := create_tween()
+	timer.tween_interval(maxf(seconds, 0.01))
+	await timer.finished
+
+func _set_owner(owner: PlayerCharacter) -> void:
+	_ball_owner = owner
+	_pitch["carrier"] = owner
+
+func _ball_node() -> Node3D:
+	return _pitch.get("ball") as Node3D
+
+func _ball_field() -> Vector2:
+	var ball := _ball_node()
+	return TacticalRules.world_to_field(ball.position) if is_instance_valid(ball) else Vector2(50.0, 70.0)
+
+func _team_of(node: Node3D) -> String:
+	return "team_players" if (_pitch.get("team_players", []) as Array).has(node) else "opponents"
+
+func _keeper(team_key: String) -> PlayerCharacter:
+	var team: Array = _pitch.get(team_key, [])
+	return team[0] as PlayerCharacter if not team.is_empty() else null
+
+## The team mate furthest forward (not the child, not the keeper).
+func _most_advanced_mate() -> PlayerCharacter:
+	var best: PlayerCharacter = null
+	for node: Variant in _pitch.get("team_players", []):
+		var mate := node as PlayerCharacter
+		if mate == _pitch.get("player") or mate == _keeper("team_players"):
+			continue
+		if best == null or _player_field_position(mate).y < _player_field_position(best).y:
+			best = mate
+	return best if best != null else _pitch.get("player") as PlayerCharacter
+
+## The team mate with the most room around him (web freeMate).
+func _freest_mate() -> PlayerCharacter:
+	var best: PlayerCharacter = null
+	var best_room := -1.0
+	for node: Variant in _pitch.get("team_players", []):
+		var mate := node as PlayerCharacter
+		if mate == _pitch.get("player") or mate == _ball_owner or mate == _keeper("team_players"):
+			continue
+		var room := INF
+		for other: Variant in _pitch.get("opponents", []):
+			room = minf(room, _player_field_position(other as Node3D).distance_to(_player_field_position(mate)))
+		if room > best_room:
+			best_room = room
+			best = mate
+	return best if best != null else _keeper("team_players")
+
+## A short message in the feedback panel (web liveToast). kind: good,
+## close, bad or plain.
+func _show_toast(text: String, kind: String) -> void:
+	_feedback.text = text
+	var colours := {"good": Color("#11683a"), "close": Color("#9a4a00"), "bad": Color("#b3261e"), "plain": MangaUi.INK}
+	_feedback.add_theme_color_override("font_color", colours.get(kind, MangaUi.INK))
+
+func _update_score_line(pop: bool = false) -> void:
+	var phases := int(ScenarioData.MATCH_SETTINGS["live_phase_count"])
+	var half := phases / 2
+	var k := _round_index
+	var step := 25.0 / float(half)
+	var minute := roundi(1.0 + k * step) if k < half else roundi(26.0 + (k - half) * step)
+	_round_label.text = "%d'  ·  %d / %d" % [minute, k + 1, phases]
+	_score_label.text = Localization.text("live_score", _session.language) % [_team_goals, _rival_name(), _opponent_goals]
+	if pop:
+		_score_label.pivot_offset = _score_label.size * 0.5
+		_score_label.scale = Vector2.ONE * 0.82
+		var celebration := create_tween()
+		celebration.tween_property(_score_label, "scale", Vector2.ONE * 1.12, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		celebration.tween_property(_score_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## The tactical camera drifts a little with the child's player; after a
 ## technique cinematic it flies back quickly.
@@ -316,7 +926,7 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(follow_target, Vector3.UP)
 
 func _input(event: InputEvent) -> void:
-	if _answered or _halftime_remaining > 0.0 or _round_index >= _rounds.size():
+	if not _deciding:
 		return
 	var point := Vector2.ZERO
 	var pressed := false
@@ -339,174 +949,14 @@ func _input(event: InputEvent) -> void:
 		if _first_move_ms < 0:
 			_first_move_ms = Time.get_ticks_msec()
 		_move_target = field_position["point"]
+		# The web game judges the place the child last asked for.
+		_last_tap = _move_target
 		get_viewport().set_input_as_handled()
-
-func _show_phase() -> void:
-	if _round_index >= _rounds.size():
-		_finish_match()
-		return
-	var half_size := floori(float(ScenarioData.MATCH_SETTINGS["live_phase_count"]) / 2.0)
-	if _round_index == half_size and not _half_time_shown:
-		MatchAudio.play_whistle()
-		_half_time_shown = true
-		_answered = true
-		_halftime_remaining = float(ScenarioData.MATCH_SETTINGS["live_half_time_seconds"])
-		_prompt.text = Localization.text("live_half_time", _session.language)
-		_feedback.text = Localization.text("live_half_time", _session.language)
-		_feedback.add_theme_color_override("font_color", Color("#9a4a00"))
-		return
-	_begin_phase()
-
-func _begin_phase() -> void:
-	_answered = false
-	var scenario: Dictionary = _rounds[_round_index]
-	_pitch["scenario"] = scenario
-	TacticalRules.set_scenario_players(_pitch, _session, scenario)
-	var controlled_player: Node3D = _pitch.get("player")
-	if is_instance_valid(controlled_player):
-		_move_target = _player_field_position(controlled_player)
-	_animate_off_ball_runs(scenario)
-	_pitch["hint_visible"] = _consecutive_errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"])
-	_pitch["show_target"] = false
-	var phase_count := _rounds.size()
-	var blend := float(_round_index) / maxf(float(phase_count - 1), 1.0)
-	_phase_duration = lerpf(float(ScenarioData.MATCH_SETTINGS["live_time_start"]), float(ScenarioData.MATCH_SETTINGS["live_time_end"]), blend)
-	# The ball starts at the carrier's feet; without a carrier it rolls to its spot.
-	TacticalRules.set_scenario_ball(_pitch, scenario, 0.0 if _carrier() != null else minf(_phase_duration * 0.65, 0.9))
-	_remaining = _phase_duration
-	_decision_started_ms = Time.get_ticks_msec()
-	_first_move_ms = -1
-	_progress.max_value = _phase_duration
-	_progress.value = _remaining
-	var half_size := floori(float(ScenarioData.MATCH_SETTINGS["live_phase_count"]) / 2.0)
-	var phase_in_half := _round_index + 1 if _round_index < half_size else _round_index - half_size + 1
-	var minute := 1 + roundi(float(phase_in_half - 1) * 45.0 / maxf(float(half_size - 1), 1.0))
-	if _round_index >= half_size:
-		minute += 45
-	_round_label.text = "%d'  ·  %d / %d" % [minute, phase_in_half, half_size]
-	_score_label.text = Localization.text("live_score", _session.language) % [_team_goals, _rival_name(), _opponent_goals]
-	_prompt.text = Localization.text("your_team_has_ball" if scenario.get("state") == "open" else "other_team_has_ball", _session.language)
-	_feedback.text = Localization.text("live_support_call", _session.language)
-	_feedback.add_theme_color_override("font_color", MangaUi.INK)
-	MatchAudio.play_call()
-	_markers.queue_redraw()
-
-func _animate_off_ball_runs(scenario: Dictionary) -> void:
-	var opening := String(scenario.get("state", "close")) == "open"
-	var raw_ball: Array = scenario.get("ball", [50.0, 70.0])
-	var ball_point := Vector2(float(raw_ball[0]), float(raw_ball[1]))
-	var carrier := _carrier()
-	var gap := float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0))
-	if carrier != null:
-		# The carrier walks the ball forward, looking for a pass.
-		var advance := float(ScenarioData.MATCH_SETTINGS.get("carrier_advance", 4.0))
-		var carried := _player_field_position(carrier) + Vector2(0.0, -advance if opening else advance)
-		carried.y = clampf(carried.y, 5.0, 135.0)
-		var walk := carrier.create_tween()
-		walk.tween_property(carrier, "position", TacticalRules.field_to_world(carried, 0.0), _phase_duration * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for team_key in ["team_players", "opponents"]:
-		var players: Array = _pitch.get(team_key, [])
-		var our_team: bool = String(team_key) == "team_players"
-		for index in range(players.size()):
-			var player := players[index] as Node3D
-			if not is_instance_valid(player) or (our_team and player == _pitch.get("player")) or player == carrier:
-				continue
-			var current := _player_field_position(player)
-			var desired := current
-			if our_team and opening:
-				var outward := -1.0 if current.x < 50.0 else 1.0
-				desired += Vector2(outward * (5.0 + float(index % 3) * 2.0), -8.0 - float(index % 2) * 3.0)
-			elif our_team:
-				desired += Vector2((50.0 - current.x) * 0.08, 7.0)
-			elif opening:
-				# Opponents close in on the ball, but stop a body's width from the carrier.
-				desired = current.move_toward(ball_point, minf(5.0 + float(index % 2) * 2.0, maxf(current.distance_to(ball_point) - gap * 1.5, 0.0)))
-			else:
-				desired += Vector2(0.0, -6.0)
-			desired.x = clampf(desired.x, 5.0, 95.0)
-			desired.y = clampf(desired.y, 5.0, 135.0)
-			var destination := TacticalRules.field_to_world(desired, 0.0)
-			# The players run there with their own legs (PlayerCharacter.track_motion).
-			var run := player.create_tween()
-			run.tween_property(player, "position", destination, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-func _resolve_phase() -> void:
-	_answered = true
-	var scenario: Dictionary = _rounds[_round_index]
-	var player: Node3D = _pitch.get("player")
-	var field_point := _player_field_position(player) if is_instance_valid(player) else Vector2(50.0, 70.0)
-	var evaluation := TacticalRules.evaluate_position(field_point, scenario, _session.team_size)
-	var result := String(evaluation.get("result", "wrong"))
-	var state := String(scenario.get("state", "close"))
-	var scored_goal := false
-	var tip := String(scenario.get("tip", {}).get(_session.language, ""))
-	var reaction_ms := maxi(0, _first_move_ms - _decision_started_ms) if _first_move_ms >= 0 else -1
-	_scenario_events.append({"id": String(scenario.get("id", "")), "state": state, "correct": result == "good", "response_ms": reaction_ms})
-	# A full gauge turns a good placement into a special technique; "close"
-	# answers neither fill nor drain the gauge.
-	var technique: TechniqueData = null
-	if result == "good" and _spirit.is_full() and is_instance_valid(player) and not _stage.is_playing():
-		technique = MatchTechniqueStage.choose(MangaPitch.catalog(), (player as PlayerCharacter).data, String(scenario.get("role", "")), _session.stars_earned, state)
-	if result != "close":
-		_spirit.register_decision(result == "good", reaction_ms)
-	var feedback_key := "live_good" if result == "good" else "live_close" if result == "close" else "live_wrong"
-	if result == "good":
-		MatchAudio.play_correct()
-		_correct += 1
-		_consecutive_errors = 0
-		if technique != null and MatchTechniqueStage.scores(technique):
-			_team_goals += 1
-			scored_goal = true
-			feedback_key = "live_goal"
-		elif state == "open" and float(scenario.get("target", [50.0, 70.0])[1]) <= 36.0:
-			_team_goals += 1
-			scored_goal = true
-			feedback_key = "live_goal"
-			MatchAudio.play_goal()
-	elif result == "wrong":
-		MatchAudio.play_miss()
-		_consecutive_errors += 1
-		if state == "close" and float(scenario.get("ball", [50.0, 70.0])[1]) >= 125.0:
-			_opponent_goals += 1
-			scored_goal = true
-			feedback_key = "live_conceded"
-			MatchAudio.play_goal()
-	_pitch["show_target"] = result != "good"
-	_pitch["hint_visible"] = _consecutive_errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"])
-	_feedback.text = Localization.text(feedback_key, _session.language)
-	var sequence := 0.0
-	if technique != null and _stage.play(technique, player as PlayerCharacter):
-		_spirit.consume()
-		_technique_banner.text = "" if MatchTechniqueStage.shouts_its_name(technique) else "⚡ " + technique.display_name(_session.language).to_upper()
-	else:
-		sequence = _animate_phase_action(result, state, scenario, scored_goal, player, reaction_ms)
-		if feedback_key == "live_goal" or feedback_key == "live_conceded":
-			_animate_team_reactions(feedback_key == "live_goal", player)
-	if not tip.is_empty():
-		_feedback.text += "\n" + tip
-	MatchAudio.speak(_feedback.text, _session.language)
-	_feedback.add_theme_color_override("font_color", Color("#11683a") if result == "good" else Color("#9a4a00"))
-	_score_label.text = Localization.text("live_score", _session.language) % [_team_goals, _rival_name(), _opponent_goals]
-	if feedback_key == "live_goal" or feedback_key == "live_conceded":
-		_score_label.pivot_offset = _score_label.size * 0.5
-		_score_label.scale = Vector2.ONE * 0.82
-		var celebration := create_tween()
-		celebration.tween_property(_score_label, "scale", Vector2.ONE * 1.12, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		celebration.tween_property(_score_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_markers.queue_redraw()
-	_feedback_remaining = float(ScenarioData.MATCH_SETTINGS["live_feedback_seconds"])
-	if technique == null:
-		_feedback_remaining = maxf(_feedback_remaining, sequence)
 
 func _on_technique_finished(_technique_id: String, goal: bool) -> void:
 	var player := _pitch.get("player") as PlayerCharacter
-	if goal:
-		_animate_team_reactions(true, player)
-		if is_instance_valid(player):
-			player.perform(PlayerCharacter.State.CELEBRATE, 0.0, "joy")
-	elif is_instance_valid(player):
+	if not goal and is_instance_valid(player):
 		player.perform(PlayerCharacter.State.CELEBRATE, 1.2, "joy")
-	_feedback_remaining = maxf(_feedback_remaining, 1.6)
 
 func _animate_team_reactions(our_team_scored: bool, controlled_player: Node3D) -> int:
 	var celebrating: Array = _pitch.get("team_players" if our_team_scored else "opponents", [])
@@ -525,121 +975,6 @@ func _animate_team_reactions(our_team_scored: bool, controlled_player: Node3D) -
 		if MangaPitch.react(player, PlayerCharacter.State.DEJECTED) > 0.0:
 			animated += 1
 	return animated
-
-## Ball and player animation for the answer. Returns how long it lasts.
-## A goal is a pass to the child, a dribble, then the shot (as in the web
-## game); a ball won fast is followed by a dribble too.
-func _animate_phase_action(result: String, state: String, scenario: Dictionary, scored_goal: bool, player: Node3D, reaction_ms: int = -1) -> float:
-	if is_instance_valid(_screen_fx):
-		_screen_fx.call("trigger_impact", scored_goal)
-	var ball: Node3D = _pitch.get("ball")
-	if not is_instance_valid(ball):
-		return 0.0
-	var ball_height := MangaPitch.ball_radius()
-	var stadium := _pitch.get("stadium") as MangaStadium
-	var character := player as PlayerCharacter
-	var role := String(scenario.get("role", ""))
-	var fast := reaction_ms >= 0 and reaction_ms <= TrophyBook.load_default().fast_ms
-	var pass_time := 0.34
-	var skill_time := float(MangaPitch.settings().get("skill_seconds", 1.3))
-	var flight := ball.create_tween()
-	var opening := state == "open"
-	var carrier := _carrier()
-	if scored_goal and result == "good" and is_instance_valid(character):
-		# The team mate passes to the child, who dribbles, then shoots.
-		var feet := character.rig.anchor_position("ball_carry")
-		var goal_mouth := stadium.goal_center if stadium != null else Vector3(0.0, 0.0, -42.0)
-		var target := goal_mouth + Vector3(0.0, ball_height + 1.0, -1.2)
-		var kick := _play_ball_from_carrier(flight, carrier, feet, PlayerCharacter.State.PASS)
-		character.face_towards(ball.global_position)
-		_fly_ball(flight, ball, Vector3.INF, feet, pass_time)
-		flight.tween_callback(_start_skill.bind(character, role, true))
-		flight.tween_method(_keep_ball_at_feet.bind(ball, character), 0.0, 1.0, skill_time)
-		flight.tween_callback(func() -> void:
-			character.face_towards(target)
-			character.perform(PlayerCharacter.State.SHOT, 0.0, "fierce"))
-		flight.tween_interval(0.2)
-		flight.tween_callback(MatchAudio.play_ball)
-		_fly_ball(flight, ball, Vector3.INF, target, 0.48)
-		flight.tween_callback(func() -> void: character.perform(PlayerCharacter.State.CELEBRATE, 0.0, "joy"))
-		return kick + pass_time + skill_time + 0.2 + 0.48 + 0.6
-	# Where the ball goes, and who plays it:
-	# - our ball, child well placed (or nearly): the carrier passes to the child;
-	# - our ball, child badly placed: no pass is on, an opponent steals the ball;
-	# - their ball, child well placed: their pass is intercepted by the child;
-	# - their ball, otherwise: the pass goes through the space the child left
-	#   open (to the opponent nearest the good spot), or into our goal.
-	var destination: Vector3
-	var receiver: PlayerCharacter = null
-	var kick_state := PlayerCharacter.State.PASS
-	var reaches_child := is_instance_valid(character) and (result == "good" or (opening and result == "close"))
-	if scored_goal:
-		var conceded_mouth := stadium.far_goal_center if stadium != null else Vector3(0.0, 0.0, 42.0)
-		destination = conceded_mouth + Vector3(0.0, ball_height + 1.0, 1.2)
-		kick_state = PlayerCharacter.State.SHOT
-	elif reaches_child:
-		destination = character.rig.anchor_position("ball_carry")
-	else:
-		var from := _player_field_position(carrier) if carrier != null else TacticalRules._scenario_point(scenario, "ball")
-		var aim := from if opening else TacticalRules._scenario_point(scenario, "target")
-		receiver = _nearest_character("opponents", aim, carrier)
-		if receiver != null:
-			destination = receiver.rig.anchor_position("ball_carry")
-		else:
-			destination = TacticalRules.field_to_world(aim, ball_height)
-	var travel_time := 0.48 if scored_goal else pass_time
-	if opening and not reaches_child and receiver != null:
-		# Nobody to pass to: the opponent comes in and takes it.
-		receiver.face_towards(ball.global_position)
-		receiver.perform(PlayerCharacter.State.TACKLE, 0.0, "fierce")
-		var steal := ball.create_tween()
-		steal.tween_interval(0.18)
-		_fly_ball(steal, ball, Vector3.INF, destination, travel_time)
-		flight.kill()
-		if is_instance_valid(character):
-			character.perform(PlayerCharacter.State.DEJECTED, 0.0, "sad")
-		return 0.18 + travel_time
-	var kick := _play_ball_from_carrier(flight, carrier, destination, kick_state)
-	_fly_ball(flight, ball, Vector3.INF, destination, travel_time)
-	if receiver != null:
-		receiver.face_towards(ball.global_position)
-		flight.tween_callback(func() -> void:
-			if is_instance_valid(receiver):
-				receiver.perform(PlayerCharacter.State.CONTROL, 0.0, "focused"))
-	travel_time += kick
-	if not is_instance_valid(character):
-		return travel_time
-	if result == "good" or reaches_child:
-		# Right place: the ball arrives and the player controls it; a ball won
-		# fast (other team's ball) ends in a dribble, except for keepers.
-		character.face_towards(ball.global_position)
-		character.perform(PlayerCharacter.State.CONTROL, 0.0, "focused")
-		if state == "close" and fast and role != "GK":
-			flight.tween_callback(_start_skill.bind(character, role, true))
-			flight.tween_method(_keep_ball_at_feet.bind(ball, character), 0.0, 1.0, skill_time)
-			return travel_time + skill_time
-		return travel_time
-	character.perform(PlayerCharacter.State.DEJECTED, 0.0, "sad")
-	return travel_time
-
-## The player carrying the ball (pitch["carrier"]), or null.
-func _carrier() -> PlayerCharacter:
-	var carrier: Variant = _pitch.get("carrier")
-	return carrier as PlayerCharacter if carrier is PlayerCharacter and is_instance_valid(carrier) else null
-
-## The carrier turns to `target` and kicks (`state`: PASS or SHOT); the ball
-## leaves its foot a moment later. Adds the wind-up to `tween` and returns
-## its length (0 without a carrier).
-func _play_ball_from_carrier(tween: Tween, carrier: PlayerCharacter, target: Vector3, state: PlayerCharacter.State) -> float:
-	if carrier == null:
-		MatchAudio.play_ball()
-		return 0.0
-	carrier.face_towards(target)
-	carrier.perform(state, 0.0, "focused")
-	var wind_up := 0.16
-	tween.tween_interval(wind_up)
-	tween.tween_callback(MatchAudio.play_ball)
-	return wind_up
 
 ## Nearest character of `team_key` ("team_players" or "opponents") to a field
 ## point, other than `skip`.
@@ -713,17 +1048,19 @@ func _other_field_positions(me: Node3D) -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	for body in _body_positions():
 		if not body.is_equal_approx(me.position):
-			result.append(Vector2(body.x / TacticalRules.WORLD_SCALE + 50.0, body.z / TacticalRules.WORLD_SCALE + 67.0))
+			result.append(TacticalRules.world_to_field(body))
 	return result
 
 func _player_field_position(player: Node3D) -> Vector2:
-	return Vector2(player.position.x / TacticalRules.WORLD_SCALE + 50.0, player.position.z / TacticalRules.WORLD_SCALE + 67.0)
+	return TacticalRules.world_to_field(player.position)
 
 func _finish_match() -> void:
 	if _finished:
 		return
 	_finished = true
 	var accuracy := float(_correct) / maxf(float(_rounds.size()), 1.0)
+	_deciding = false
+	_answered = true
 	_prompt.text = Localization.text("live_full_time", _session.language)
 	_feedback.text = Localization.text("live_result_score", _session.language) % [_team_goals, _opponent_goals]
 	match_finished.emit({

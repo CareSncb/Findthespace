@@ -147,7 +147,8 @@ func _submit(screen_point: Vector2, touched: bool) -> void:
 			evaluation = TacticalRules.evaluate_position(field_position["point"], _rounds[_round_index], _active_team_size())
 	var result := String(evaluation.get("result", "wrong"))
 	var scenario: Dictionary = _rounds[_round_index]
-	var tip := String(scenario.get("tip", {}).get(_session.language, ""))
+	# The advice for this exact place (WebRules.judge), else the moment's own.
+	var tip := String((evaluation.get("tip", scenario.get("tip", {})) as Dictionary).get(_session.language, ""))
 	_scenario_events.append({"id": String(scenario.get("id", "")), "state": String(scenario.get("state", "")), "correct": result == "good", "response_ms": maxi(0, Time.get_ticks_msec() - _decision_started_ms) if touched else -1})
 	if result == "good":
 		MatchAudio.play_correct()

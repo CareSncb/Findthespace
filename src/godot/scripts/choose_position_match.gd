@@ -173,7 +173,9 @@ func _submit(index: int) -> void:
 		_pitch["show_target"] = true
 		_pitch["hint_visible"] = true
 		var hint_key := "almost" if index >= 0 else "too_late"
-		_feedback.text = Localization.text(hint_key, _session.language) + "\n" + String(scenario.get("tip", {}).get(_session.language, ""))
+		# The web game explains each wrong ring with its own advice.
+		var wrong_tip: Dictionary = _options[index].get("tip", scenario.get("tip", {})) if index >= 0 else scenario.get("tip", {})
+		_feedback.text = Localization.text(hint_key, _session.language) + "\n" + String(wrong_tip.get(_session.language, ""))
 		if _errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"]):
 			_feedback.text += "\n" + Localization.text("move_toward_space", _session.language)
 		_feedback.add_theme_color_override("font_color", Color("#ffd66b"))

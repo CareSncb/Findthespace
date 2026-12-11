@@ -226,6 +226,8 @@ func _submit(index: int) -> void:
 		_errors += 1
 		_pitch["show_target"] = true
 		_pitch["hint_visible"] = _errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"])
+		if index >= 0 and _options[index].has("tip"):
+			tip = String((_options[index]["tip"] as Dictionary).get(_session.language, tip))
 		_feedback.text = Localization.text("almost" if index >= 0 else "too_late", _session.language) + "\n" + tip
 		if _pitch["hint_visible"]:
 			_feedback.text += "\n" + Localization.text("move_toward_space", _session.language)

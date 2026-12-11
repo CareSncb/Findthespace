@@ -1,124 +1,5703 @@
 {
-  "_doc": "Tactical moments ported from the web game (src/game.html SITS and ALTS) that the first Godot port lacked. Coordinates: 100 x 140 field, our goal at y = 140. theme: \"\" = everyday moment, or press2 / one2 / back / set. forced_opponents / mates: an opponent / team mate is moved onto each point. press: true = no team mate presses the ball, it is your job. alternatives: other good spots, keyed role|state|ball.",
-  "situations": [
-    {"id": "web_gk_base_open_1", "theme": "", "role": "GK", "state": "open", "ball": [16, 42], "target": [42, 102], "decoys": [[50, 136], [28, 60]], "tip": {"fr": "On attaque. Monte derrière ton équipe.", "nl": "Wij vallen aan. Schuif mee achter je ploeg."}},
-    {"id": "web_gk_base_open_2", "theme": "", "role": "GK", "state": "open", "ball": [20, 116], "target": [36, 127], "decoys": [[76, 130], [20, 96]], "tip": {"fr": "Va du côté du ballon. Aide ton équipier.", "nl": "Ga naar de kant van de bal. Help je maat."}},
-    {"id": "web_gk_base_close_1", "theme": "", "role": "GK", "state": "close", "ball": [50, 50], "target": [50, 114], "decoys": [[50, 137], [50, 84]], "tip": {"fr": "Ballon loin ? Place-toi au bord de ta surface.", "nl": "Bal ver weg? Sta aan de rand van je zestien."}},
-    {"id": "web_gk_base_close_2", "theme": "", "role": "GK", "state": "close", "ball": [44, 104], "target": [47, 119], "decoys": [[47, 137], [74, 126]], "tip": {"fr": "Il arrive seul ! Sors et fais-toi grand.", "nl": "Hij komt alleen! Kom uit en maak je groot."}, "press": true},
-    {"id": "web_cb_base_open_1", "theme": "", "role": "CB", "state": "open", "ball": [14, 84], "target": [34, 100], "decoys": [[16, 96], [78, 100]], "tip": {"fr": "Place-toi en diagonale derrière le ballon. Ton équipier a toujours une passe.", "nl": "Sta schuin achter de bal. Dan heeft je maat altijd een pass."}},
-    {"id": "web_cb_base_open_2", "theme": "", "role": "CB", "state": "open", "ball": [50, 34], "target": [44, 74], "decoys": [[44, 116], [44, 38]], "tip": {"fr": "On attaque. Reste vers la ligne médiane, prêt pour leur contre.", "nl": "Wij vallen aan. Blijf aan de middellijn, klaar voor hun tegenaanval."}},
-    {"id": "web_cb_base_close_1", "theme": "", "role": "CB", "state": "close", "ball": [85, 94], "target": [50, 114], "decoys": [[14, 112], [86, 82]], "tip": {"fr": "Ballon de l’autre côté ? Glisse vers le milieu.", "nl": "Bal aan de overkant? Schuif naar het midden."}},
-    {"id": "web_cb_base_close_2", "theme": "", "role": "CB", "state": "close", "ball": [70, 84], "target": [42, 117], "decoys": [[70, 72], [14, 120]], "tip": {"fr": "Regarde autour de toi ! Place-toi entre l’attaquant libre et notre but.", "nl": "Kijk rond! Sta tussen de vrije spits en ons doel."}, "forced_opponents": [[40, 104]]},
-    {"id": "web_fb_base_open_1", "theme": "", "role": "FB", "state": "open", "ball": [12, 50], "target": [24, 70], "decoys": [[12, 104], [12, 38]], "tip": {"fr": "Viens derrière le ballon. Ton équipier a de l’aide.", "nl": "Kom onder de bal. Dan heeft je maat hulp."}},
-    {"id": "web_fb_base_open_2", "theme": "", "role": "FB", "state": "open", "ball": [85, 70], "target": [12, 74], "decoys": [[48, 82], [12, 122]], "tip": {"fr": "Ballon de l’autre côté ? Reste large pour la longue passe.", "nl": "Bal aan de overkant? Blijf breed voor de lange pass."}},
-    {"id": "web_fb_base_close_1", "theme": "", "role": "FB", "state": "close", "ball": [50, 80], "target": [26, 108], "decoys": [[8, 84], [50, 70]], "tip": {"fr": "Ballon au milieu. Reste près de ton défenseur.", "nl": "Bal in het midden. Blijf dicht bij je verdediger."}},
-    {"id": "web_fb_base_close_2", "theme": "", "role": "FB", "state": "close", "ball": [42, 74], "target": [15, 104], "decoys": [[42, 62], [46, 116]], "tip": {"fr": "Regarde autour de toi ! Marque le joueur libre de ton côté.", "nl": "Kijk rond! Dek de vrije speler op jouw kant."}, "forced_opponents": [[11, 90]]},
-    {"id": "web_cm_base_open_1", "theme": "", "role": "CM", "state": "open", "ball": [50, 42], "target": [36, 56], "decoys": [[50, 98], [50, 32]], "tip": {"fr": "Suis l’attaque par derrière. Prêt pour la frappe !", "nl": "Loop mee achter de aanval. Klaar voor het schot!"}},
-    {"id": "web_cm_base_open_2", "theme": "", "role": "CM", "state": "open", "ball": [56, 86], "target": [30, 64], "decoys": [[54, 94], [30, 108]], "tip": {"fr": "Ballon gagné ! Cours vite vers l’espace libre.", "nl": "Bal gewonnen! Loop snel naar de vrije ruimte."}},
-    {"id": "web_cm_base_close_1", "theme": "", "role": "CM", "state": "close", "ball": [50, 54], "target": [48, 80], "decoys": [[40, 32], [14, 50]], "tip": {"fr": "Ballon perdu ? Reviens vite au milieu !", "nl": "Bal kwijt? Snel terug naar het midden!"}},
-    {"id": "web_cm_base_close_2", "theme": "", "role": "CM", "state": "close", "ball": [70, 80], "target": [42, 102], "decoys": [[72, 68], [12, 100]], "tip": {"fr": "Regarde autour de toi ! Marque le joueur libre au milieu.", "nl": "Kijk rond! Dek de vrije speler in het midden."}, "forced_opponents": [[40, 90]]},
-    {"id": "web_w_base_open_1", "theme": "", "role": "W", "state": "open", "ball": [85, 50], "target": [32, 28], "decoys": [[8, 72], [80, 38]], "tip": {"fr": "Ballon de l’autre côté ? Rentre vers le second poteau.", "nl": "Bal aan de overkant? Kom binnen, naar de tweede paal."}},
-    {"id": "web_w_base_open_2", "theme": "", "role": "W", "state": "open", "ball": [10, 92], "target": [28, 56], "decoys": [[10, 82], [72, 60]], "tip": {"fr": "Ton équipier monte. Va dans l’espace libre à l’intérieur.", "nl": "Je maat komt op. Loop naar de vrije ruimte binnen."}},
-    {"id": "web_w_base_close_1", "theme": "", "role": "W", "state": "close", "ball": [50, 70], "target": [30, 92], "decoys": [[8, 48], [48, 60]], "tip": {"fr": "Ballon au milieu. Reviens et réduis l’espace.", "nl": "Bal in het midden. Kom terug en maak het klein."}},
-    {"id": "web_w_base_close_2", "theme": "", "role": "W", "state": "close", "ball": [24, 24], "target": [30, 41], "decoys": [[24, 12], [24, 104]], "tip": {"fr": "Leur défenseur est près de toi. Mets la pression !", "nl": "Hun verdediger is dicht bij jou. Zet druk!"}, "press": true},
-    {"id": "web_st_base_open_1", "theme": "", "role": "ST", "state": "open", "ball": [50, 76], "target": [34, 42], "decoys": [[50, 66], [50, 14]], "tip": {"fr": "Va dans l’espace à côté du défenseur.", "nl": "Loop in de ruimte naast de verdediger."}},
-    {"id": "web_st_base_open_2", "theme": "", "role": "ST", "state": "open", "ball": [88, 46], "target": [56, 28], "decoys": [[86, 34], [20, 72]], "tip": {"fr": "Ballon sur le côté ? Va au premier poteau.", "nl": "Bal op de kant? Loop naar de eerste paal."}},
-    {"id": "web_st_base_close_1", "theme": "", "role": "ST", "state": "close", "ball": [50, 64], "target": [50, 80], "decoys": [[50, 40], [10, 40]], "tip": {"fr": "Ballon passé ? Reviens derrière le ballon.", "nl": "Bal voorbij? Kom terug, achter de bal."}},
-    {"id": "web_st_base_close_2", "theme": "", "role": "ST", "state": "close", "ball": [15, 60], "target": [38, 72], "decoys": [[38, 34], [85, 50]], "tip": {"fr": "Ballon sur le côté ? Viens au milieu pour aider.", "nl": "Bal op de kant? Kom naar het midden om te helpen."}},
-    {"id": "web_gk_base_open_3", "theme": "", "role": "GK", "state": "open", "ball": [14, 88], "target": [34, 118], "decoys": [[78, 124], [14, 70]], "tip": {"fr": "Ballon sur le côté ? Glisse de ce côté.", "nl": "Bal op de flank? Schuif mee naar die kant."}},
-    {"id": "web_gk_base_open_4", "theme": "", "role": "GK", "state": "open", "ball": [50, 100], "target": [50, 122], "decoys": [[50, 137], [50, 90]], "tip": {"fr": "Ton équipier est sous pression. Sois prêt, juste derrière lui.", "nl": "Je maat is onder druk. Sta klaar, recht achter hem."}},
-    {"id": "web_gk_base_close_3", "theme": "", "role": "GK", "state": "close", "ball": [82, 90], "target": [56, 124], "decoys": [[24, 124], [56, 98]], "tip": {"fr": "Ballon sur le côté ? Glisse dans ton but.", "nl": "Bal op de kant? Schuif mee in je doel."}},
-    {"id": "web_gk_base_close_4", "theme": "", "role": "GK", "state": "close", "ball": [50, 76], "target": [50, 116], "decoys": [[50, 137], [14, 118]], "tip": {"fr": "Ils avancent. Sois prêt, devant ton but.", "nl": "Ze komen naar voor. Sta klaar, voor je doel."}},
-    {"id": "web_cb_base_open_3", "theme": "", "role": "CB", "state": "open", "ball": [78, 100], "target": [46, 108], "decoys": [[12, 116], [78, 112]], "tip": {"fr": "Ballon de l’autre côté ? Glisse vers le milieu.", "nl": "Bal aan de overkant? Schuif mee naar het midden."}},
-    {"id": "web_cb_base_open_4", "theme": "", "role": "CB", "state": "open", "ball": [30, 60], "target": [36, 88], "decoys": [[36, 124], [30, 48]], "tip": {"fr": "Ton équipier dribble vers l’avant. Suis-le à distance.", "nl": "Je maat dribbelt naar voor. Volg op afstand."}},
-    {"id": "web_cb_base_close_3", "theme": "", "role": "CB", "state": "close", "ball": [50, 60], "target": [42, 100], "decoys": [[42, 130], [50, 48]], "tip": {"fr": "Ballon encore loin ? Monte et reste près de ton équipe.", "nl": "Bal nog ver? Schuif op en blijf dicht bij je ploeg."}},
-    {"id": "web_cb_base_close_4", "theme": "", "role": "CB", "state": "close", "ball": [30, 104], "target": [40, 122], "decoys": [[30, 92], [82, 118]], "tip": {"fr": "Ballon près de notre but ! Place-toi devant le but.", "nl": "Bal dicht bij ons doel! Sta voor het doel."}},
-    {"id": "web_fb_base_open_3", "theme": "", "role": "FB", "state": "open", "ball": [50, 84], "target": [8, 62], "decoys": [[36, 92], [10, 112]], "tip": {"fr": "Ballon au milieu ? Monte le long de la ligne de touche.", "nl": "Bal in het midden? Loop hoog langs de zijlijn."}},
-    {"id": "web_fb_base_open_4", "theme": "", "role": "FB", "state": "open", "ball": [34, 116], "target": [8, 100], "decoys": [[30, 126], [40, 92]], "tip": {"fr": "Écarte-toi. Il peut te faire la passe.", "nl": "Maak je breed. Zo kan hij naar jou passen."}},
-    {"id": "web_fb_base_close_3", "theme": "", "role": "FB", "state": "close", "ball": [10, 62], "target": [16, 92], "decoys": [[10, 48], [50, 100]], "tip": {"fr": "L’ailier arrive. Attends-le devant lui, pas derrière.", "nl": "De flankspeler komt. Wacht voor hem, niet achter hem."}},
-    {"id": "web_fb_base_close_4", "theme": "", "role": "FB", "state": "close", "ball": [60, 104], "target": [36, 118], "decoys": [[8, 110], [62, 90]], "tip": {"fr": "Ballon près de notre but ? Viens vers le but.", "nl": "Bal dicht bij ons doel? Kom naar het doel toe."}},
-    {"id": "web_cm_base_open_3", "theme": "", "role": "CM", "state": "open", "ball": [85, 78], "target": [60, 78], "decoys": [[14, 78], [85, 62]], "tip": {"fr": "Ballon sur le côté ? Viens de ce côté pour aider.", "nl": "Bal op de flank? Kom naar die kant om te helpen."}},
-    {"id": "web_cm_base_open_4", "theme": "", "role": "CM", "state": "open", "ball": [50, 133], "target": [32, 100], "decoys": [[50, 118], [50, 54]], "tip": {"fr": "Le gardien a le ballon. Montre-toi sur une place libre.", "nl": "De keeper heeft de bal. Toon je op een vrije plek."}},
-    {"id": "web_cm_base_close_3", "theme": "", "role": "CM", "state": "close", "ball": [50, 90], "target": [50, 108], "decoys": [[50, 72], [12, 108]], "tip": {"fr": "Ballon passé ? Reviens et aide.", "nl": "Bal voorbij jou? Loop terug en help."}},
-    {"id": "web_cm_base_close_4", "theme": "", "role": "CM", "state": "close", "ball": [30, 40], "target": [38, 62], "decoys": [[30, 24], [38, 112]], "tip": {"fr": "Ballon loin devant ? Monte et ferme le milieu.", "nl": "Bal ver voor? Schuif op en sluit het midden."}},
-    {"id": "web_w_base_open_3", "theme": "", "role": "W", "state": "open", "ball": [14, 112], "target": [8, 84], "decoys": [[14, 102], [50, 72]], "tip": {"fr": "Ton équipier derrière toi a le ballon. Reste large et demande-le.", "nl": "Je maat achter jou heeft de bal. Blijf breed en vraag hem."}},
-    {"id": "web_w_base_open_4", "theme": "", "role": "W", "state": "open", "ball": [50, 40], "target": [26, 26], "decoys": [[10, 70], [50, 30]], "tip": {"fr": "Attaque ! Cours vers le but.", "nl": "Aanval! Loop naar het doel."}},
-    {"id": "web_w_base_close_3", "theme": "", "role": "W", "state": "close", "ball": [40, 100], "target": [30, 112], "decoys": [[12, 70], [40, 86]], "tip": {"fr": "Danger ! Reviens tout en arrière.", "nl": "Gevaar! Kom helemaal terug."}},
-    {"id": "web_w_base_close_4", "theme": "", "role": "W", "state": "close", "ball": [60, 40], "target": [38, 56], "decoys": [[8, 30], [60, 24]], "tip": {"fr": "Ballon encore loin devant ? Rentre et aide à presser.", "nl": "Bal nog ver voor? Schuif naar binnen en help druk zetten."}},
-    {"id": "web_st_base_open_3", "theme": "", "role": "ST", "state": "open", "ball": [50, 133], "target": [50, 62], "decoys": [[50, 112], [14, 124]], "tip": {"fr": "Le gardien a le ballon. Reste haut, vers la ligne médiane.", "nl": "De keeper heeft de bal. Blijf hoog aan de middenlijn."}},
-    {"id": "web_st_base_open_4", "theme": "", "role": "ST", "state": "open", "ball": [22, 38], "target": [46, 26], "decoys": [[22, 28], [46, 80]], "tip": {"fr": "Ballon sur le côté, près de leur but. Place-toi devant le but !", "nl": "Bal op de flank, vlak bij hun doel. Sta voor het doel!"}},
-    {"id": "web_st_base_close_3", "theme": "", "role": "ST", "state": "close", "ball": [82, 26], "target": [60, 38], "decoys": [[20, 26], [82, 12]], "tip": {"fr": "Ballon près de leur ligne. Glisse et mets la pression.", "nl": "Bal bij hun zijlijn. Schuif mee en zet druk."}, "press": true},
-    {"id": "web_st_base_close_4", "theme": "", "role": "ST", "state": "close", "ball": [50, 92], "target": [50, 76], "decoys": [[50, 30], [12, 60]], "tip": {"fr": "Ballon loin derrière toi ? Reviens jusqu’au milieu.", "nl": "Bal ver voorbij jou? Kom terug tot aan het midden."}},
-    {"id": "web_w_base_open_5", "theme": "", "role": "W", "state": "open", "ball": [50, 100], "target": [38, 72], "decoys": [[12, 62], [50, 88]], "tip": {"fr": "Ton équipier va à ta place. Prends la sienne !", "nl": "Je maat loopt naar jouw plek. Neem jij de zijne!"}, "mates": [[12, 62]]},
-    {"id": "web_w_base_open_6", "theme": "", "role": "W", "state": "open", "ball": [86, 64], "target": [16, 54], "decoys": [[70, 64], [18, 110]], "tip": {"fr": "Ballon de l’autre côté ? Reste loin : le losange reste grand.", "nl": "Bal aan de overkant? Blijf ver weg: zo is de ruit groot."}},
-    {"id": "web_w_base_open_7", "theme": "", "role": "W", "state": "open", "ball": [50, 42], "target": [24, 36], "decoys": [[50, 28], [14, 90]], "tip": {"fr": "L’attaquant a le ballon. Viens à côté, prêt pour la passe ou le rebond.", "nl": "De spits heeft de bal. Kom ernaast, klaar voor de pass of de rebound."}},
-    {"id": "web_w_base_close_5", "theme": "", "role": "W", "state": "close", "ball": [60, 84], "target": [44, 112], "decoys": [[60, 72], [10, 90]], "tip": {"fr": "Ton défenseur va au ballon. Prends sa place !", "nl": "Je verdediger gaat naar de bal. Neem jij zijn plek in!"}},
-    {"id": "web_w_base_close_6", "theme": "", "role": "W", "state": "close", "ball": [12, 60], "target": [18, 76], "decoys": [[12, 46], [62, 90]], "tip": {"fr": "Ballon de ton côté ? C’est à toi ! Ferme le chemin vers notre but.", "nl": "Bal op jouw kant? Jij gaat! Sluit de weg naar ons doel."}, "press": true},
-    {"id": "web_w_base_close_7", "theme": "", "role": "W", "state": "close", "ball": [56, 74], "target": [24, 104], "decoys": [[56, 60], [20, 68]], "tip": {"fr": "Un joueur court derrière toi. Reste avec lui et regarde le ballon.", "nl": "Een speler loopt achter je. Blijf bij hem en kijk naar de bal."}, "forced_opponents": [[20, 90]]},
-    {"id": "web_st_base_open_5", "theme": "", "role": "ST", "state": "open", "ball": [50, 100], "target": [68, 56], "decoys": [[50, 62], [50, 90]], "tip": {"fr": "Quelqu’un est près de toi ? Pars vers le côté libre.", "nl": "Er staat iemand bij jou? Loop weg, naar de vrije kant."}},
-    {"id": "web_st_base_open_6", "theme": "", "role": "ST", "state": "open", "ball": [14, 72], "target": [40, 46], "decoys": [[14, 56], [84, 50]], "tip": {"fr": "Place-toi en diagonale devant le ballon. Tu formes un triangle.", "nl": "Kom schuin voor de bal. Zo maak je een driehoek."}},
-    {"id": "web_st_base_open_7", "theme": "", "role": "ST", "state": "open", "ball": [10, 30], "target": [44, 20], "decoys": [[10, 16], [44, 70]], "tip": {"fr": "Ballon près de la ligne de but ? Place-toi devant le but, prêt à marquer.", "nl": "Bal bij de achterlijn? Sta voor het doel, klaar om te scoren."}},
-    {"id": "web_st_base_close_5", "theme": "", "role": "ST", "state": "close", "ball": [18, 30], "target": [34, 44], "decoys": [[18, 16], [80, 40]], "tip": {"fr": "Place-toi à l’intérieur. Pousse-le vers la ligne de touche.", "nl": "Sta aan de binnenkant. Stuur hem naar de zijlijn."}, "press": true},
-    {"id": "web_st_base_close_6", "theme": "", "role": "ST", "state": "close", "ball": [80, 90], "target": [52, 80], "decoys": [[50, 30], [85, 74]], "tip": {"fr": "Ballon passé ? Reviens au milieu pour la passe en retrait.", "nl": "Bal voorbij jou? Kom terug naar het midden, voor de pass naar achter."}},
-    {"id": "web_st_base_close_7", "theme": "", "role": "ST", "state": "close", "ball": [50, 48], "target": [50, 62], "decoys": [[50, 34], [12, 62]], "tip": {"fr": "Ballon juste devant toi. Place-toi entre le ballon et notre but.", "nl": "Bal recht voor jou. Sta tussen de bal en ons doel."}, "press": true},
-    {"id": "web_cb_base_open_5", "theme": "", "role": "CB", "state": "open", "ball": [12, 48], "target": [40, 82], "decoys": [[40, 46], [40, 124]], "tip": {"fr": "Ballon loin devant ? Monte vers la ligne médiane, mais reste le dernier.", "nl": "Bal ver voor? Kom tot aan de middenlijn, maar blijf de laatste man."}},
-    {"id": "web_cb_base_open_6", "theme": "", "role": "CB", "state": "open", "ball": [12, 100], "target": [38, 112], "decoys": [[12, 114], [80, 100]], "tip": {"fr": "Ton équipier est bloqué sur la ligne ? Viens derrière lui : donne-lui une solution.", "nl": "Je maat staat vast op de zijlijn? Kom achter hem: geef hem een uitweg."}},
-    {"id": "web_cb_base_open_7", "theme": "", "role": "CB", "state": "open", "ball": [50, 110], "target": [80, 92], "decoys": [[52, 118], [50, 62]], "tip": {"fr": "Ballon gagné ? Écarte-toi vite !", "nl": "Bal gewonnen? Ga snel breed!"}},
-    {"id": "web_cb_base_close_5", "theme": "", "role": "CB", "state": "close", "ball": [50, 76], "target": [50, 100], "decoys": [[50, 62], [12, 118]], "tip": {"fr": "Dernier joueur ! Ne va pas au ballon. Attends-le devant le but.", "nl": "Laatste man! Ga niet naar de bal. Wacht op hem, voor het doel."}, "press": true},
-    {"id": "web_cb_base_close_6", "theme": "", "role": "CB", "state": "close", "ball": [24, 90], "target": [44, 108], "decoys": [[24, 76], [84, 108]], "tip": {"fr": "Deux contre un ? Place-toi au milieu. Rends la passe difficile.", "nl": "Twee tegen één? Sta in het midden. Maak de pass moeilijk."}, "forced_opponents": [[70, 92]], "press": true},
-    {"id": "web_cb_base_close_7", "theme": "", "role": "CB", "state": "close", "ball": [50, 110], "target": [44, 122], "decoys": [[50, 96], [84, 122]], "tip": {"fr": "Danger ! Place-toi entre le ballon et le but, avec le gardien.", "nl": "Gevaar! Sta tussen de bal en het doel, samen met de keeper."}, "press": true},
-    {"id": "web_gk_base_open_5", "theme": "", "role": "GK", "state": "open", "ball": [52, 108], "target": [72, 124], "decoys": [[50, 137], [30, 90]], "tip": {"fr": "Ton équipier est sous pression. Montre-toi en diagonale derrière lui.", "nl": "Je maat is onder druk. Toon je schuin achter hem."}},
-    {"id": "web_gk_base_open_6", "theme": "", "role": "GK", "state": "open", "ball": [12, 100], "target": [30, 120], "decoys": [[72, 124], [12, 84]], "tip": {"fr": "Ballon de ton côté. Reste près pour aider.", "nl": "Bal op jouw kant. Blijf dichtbij om te helpen."}},
-    {"id": "web_gk_base_open_7", "theme": "", "role": "GK", "state": "open", "ball": [50, 40], "target": [50, 94], "decoys": [[50, 137], [50, 60]], "tip": {"fr": "On attaque à quatre. Tu es le cinquième : sors loin de ton but.", "nl": "Wij vallen aan met vier. Jij bent de vijfde: kom ver uit je doel."}},
-    {"id": "web_gk_base_close_5", "theme": "", "role": "GK", "state": "close", "ball": [70, 95], "target": [58, 120], "decoys": [[30, 124], [60, 137]], "tip": {"fr": "Il arrive du côté. Fais un pas vers ce poteau.", "nl": "Hij komt van de kant. Doe een stap naar die paal."}},
-    {"id": "web_gk_base_close_6", "theme": "", "role": "GK", "state": "close", "ball": [50, 110], "target": [50, 124], "decoys": [[50, 137], [28, 124]], "tip": {"fr": "Il est tout près. Fais un pas en avant et attends le bon moment.", "nl": "Hij is dichtbij. Kom een stap uit en wacht op het juiste moment."}, "press": true},
-    {"id": "web_gk_base_close_7", "theme": "", "role": "GK", "state": "close", "ball": [50, 60], "target": [50, 108], "decoys": [[50, 137], [50, 72]], "tip": {"fr": "Derrière notre dernier joueur, il y a de l’espace. Ce ballon est pour toi.", "nl": "Achter onze laatste man ligt ruimte. Die bal is voor jou."}},
-    {"id": "web_cm_set_close_1", "theme": "set", "role": "CM", "state": "close", "ball": [96, 136], "target": [52, 112], "decoys": [[88, 130], [50, 64]], "tip": {"fr": "Leur corner. Couvre l’espace devant notre but.", "nl": "Hun hoekschop. Dek de ruimte voor ons doel."}}
-  ],
-  "alternatives": {
-    "GK|open|30,112": [[30, 126]],
-    "GK|open|50,72": [[50, 118]],
-    "GK|open|16,42": [[50, 108]],
-    "GK|open|20,116": [[50, 124]],
-    "GK|open|14,88": [[46, 118]],
-    "GK|open|50,100": [[36, 124], [64, 124]],
-    "GK|open|12,100": [[40, 124]],
-    "GK|open|50,40": [[50, 106]],
-    "GK|close|50,50": [[50, 102]],
-    "GK|close|50,76": [[50, 104]],
-    "CB|open|56,70": [[50, 98]],
-    "CB|open|14,84": [[46, 98]],
-    "CB|open|50,34": [[50, 88]],
-    "CB|open|78,100": [[60, 102]],
-    "CB|open|30,60": [[50, 92]],
-    "CB|open|12,48": [[50, 88]],
-    "CB|close|85,94": [[62, 112]],
-    "FB|open|50,133": [[16, 92]],
-    "FB|open|50,112": [[14, 76]],
-    "FB|open|12,50": [[34, 60]],
-    "FB|open|85,70": [[20, 90]],
-    "FB|open|50,84": [[12, 78]],
-    "FB|open|34,116": [[14, 88]],
-    "FB|close|60,104": [[46, 112]],
-    "CM|open|40,112": [[22, 92]],
-    "CM|open|12,70": [[30, 62], [28, 90]],
-    "CM|open|50,42": [[50, 58]],
-    "CM|open|56,86": [[78, 64]],
-    "CM|open|85,78": [[68, 64]],
-    "W|open|46,110": [[12, 90]],
-    "W|open|50,75": [[10, 60]],
-    "W|open|85,50": [[40, 40], [12, 34]],
-    "W|open|10,92": [[40, 70], [10, 62]],
-    "W|open|14,112": [[24, 90]],
-    "W|open|50,40": [[14, 40]],
-    "W|open|86,64": [[30, 60]],
-    "W|open|50,42": [[24, 52]],
-    "ST|open|50,112": [[34, 54], [66, 54], [50, 38]],
-    "ST|open|12,60": [[30, 24], [60, 26]],
-    "ST|open|88,46": [[40, 24], [56, 44]],
-    "ST|open|50,133": [[50, 46], [34, 62], [66, 62]],
-    "ST|open|22,38": [[60, 24]],
-    "ST|open|14,72": [[28, 40]],
-    "ST|open|10,30": [[60, 22], [36, 36]]
+ "_doc": "Every tactical moment of the web game (src/game.html SITS and ALTS), rebuilt by tools/port/web_situations.mjs. Coordinates: 100 x 140 field, their goal at y = 0, ours at y = 140. state open = our ball, close = theirs. target = the ideal spot (target_11 replaces it in 11-a-side); decoys = wrong spots with decoy_tips; a decoy whose tip is the block advice also places an opponent there. theme: \"\" = everyday, or press2 / one2 / back / set. forced_opponents / mates: an opponent / team mate stands on each point. press: no team mate presses the ball, it is your job. only5: 5-a-side only. alternatives: other good spots keyed role|state|ball. tuning: the web CONFIG values the match engine uses (times in seconds unless _ms).",
+ "tuning": {
+  "lv1_time_start": 3,
+  "lv1_time_end": 2.2,
+  "lv2_time_start": 4,
+  "lv2_time_end": 3,
+  "lv3_time_start": 4,
+  "lv3_time_end": 2.8,
+  "live_time_start_ms": 2500,
+  "live_time_end_ms": 1900,
+  "slow_tempo": 1.7,
+  "live_slow_tempo": 1.5,
+  "good_radius_5": 15,
+  "close_radius_5": 25,
+  "good_radius_8": 13,
+  "close_radius_8": 22,
+  "good_radius_11": 11,
+  "close_radius_11": 19,
+  "hint_after_errors": 2,
+  "match_situations": 8,
+  "live_phases": 30,
+  "theme_situations": 6,
+  "lane_cut": 6,
+  "free_room": 18,
+  "run_speed": 38
+ },
+ "block_tip": {
+  "fr": "Là, un adversaire bloque la passe.",
+  "nl": "Daar staat een tegenstander in de weg."
+ },
+ "same_tip": {
+  "fr": "Ton équipier est déjà là. Cherche une autre place.",
+  "nl": "Daar staat je maat al. Zoek een andere plek."
+ },
+ "situations": [
+  {
+   "id": "gk_open_1",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    30,
+    112
+   ],
+   "target": [
+    46,
+    121
+   ],
+   "decoys": [
+    [
+     50,
+     136
+    ],
+    [
+     28,
+     92
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Sors de ton but. Ton équipier peut te redonner le ballon.",
+    "nl": "Kom uit je doel. Dan kan je maat naar jou terugspelen."
+   }
+  },
+  {
+   "id": "gk_open_2",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    50,
+    72
+   ],
+   "target": [
+    50,
+    106
+   ],
+   "decoys": [
+    [
+     50,
+     136
+    ],
+    [
+     50,
+     78
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon loin ? Avance pour capter le long ballon.",
+    "nl": "Bal ver weg? Kom naar voor en vang de lange bal."
+   }
+  },
+  {
+   "id": "web_gk_base_open_1",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    16,
+    42
+   ],
+   "target": [
+    42,
+    102
+   ],
+   "decoys": [
+    [
+     50,
+     136
+    ],
+    [
+     28,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "On attaque. Monte derrière ton équipe.",
+    "nl": "Wij vallen aan. Schuif mee achter je ploeg."
+   }
+  },
+  {
+   "id": "web_gk_base_open_2",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    20,
+    116
+   ],
+   "target": [
+    36,
+    127
+   ],
+   "decoys": [
+    [
+     76,
+     130
+    ],
+    [
+     20,
+     96
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ici, personne ne peut te faire la passe.",
+     "nl": "Hier kan niemand je aanspelen."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Va du côté du ballon. Aide ton équipier.",
+    "nl": "Ga naar de kant van de bal. Help je maat."
+   }
+  },
+  {
+   "id": "gk_close_1",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    50,
+    98
+   ],
+   "target": [
+    50,
+    121
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     28,
+     124
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    }
+   ],
+   "tip": {
+    "fr": "Avance face au ballon. Le but paraît plus petit.",
+    "nl": "Kom voor de bal. Dan lijkt het doel klein."
+   }
+  },
+  {
+   "id": "gk_close_2",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    16,
+    112
+   ],
+   "target": [
+    39,
+    131
+   ],
+   "decoys": [
+    [
+     64,
+     131
+    ],
+    [
+     50,
+     108
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Protège le premier poteau.",
+    "nl": "Bal op de kant? Bewaak de eerste paal."
+   }
+  },
+  {
+   "id": "web_gk_base_close_1",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    50,
+    50
+   ],
+   "target": [
+    50,
+    114
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     50,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon loin ? Place-toi au bord de ta surface.",
+    "nl": "Bal ver weg? Sta aan de rand van je zestien."
+   }
+  },
+  {
+   "id": "web_gk_base_close_2",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    44,
+    104
+   ],
+   "target": [
+    47,
+    119
+   ],
+   "decoys": [
+    [
+     47,
+     137
+    ],
+    [
+     74,
+     126
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    }
+   ],
+   "tip": {
+    "fr": "Il arrive seul ! Sors et fais-toi grand.",
+    "nl": "Hij komt alleen! Kom uit en maak je groot."
+   },
+   "press": true
+  },
+  {
+   "id": "cb_open_1",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    50,
+    133
+   ],
+   "target": [
+    20,
+    118
+   ],
+   "decoys": [
+    [
+     50,
+     119
+    ],
+    [
+     36,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Le gardien a le ballon. Écarte-toi à côté de la surface.",
+    "nl": "De keeper heeft de bal. Ga breed naast de zestien."
+   }
+  },
+  {
+   "id": "cb_open_2",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    56,
+    70
+   ],
+   "target": [
+    38,
+    92
+   ],
+   "decoys": [
+    [
+     38,
+     124
+    ],
+    [
+     44,
+     50
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Monte avec l’équipe, mais reste derrière le ballon.",
+    "nl": "Schuif mee op, maar blijf achter de bal."
+   }
+  },
+  {
+   "id": "web_cb_base_open_1",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    14,
+    84
+   ],
+   "target": [
+    34,
+    100
+   ],
+   "decoys": [
+    [
+     16,
+     96
+    ],
+    [
+     78,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Place-toi en diagonale derrière le ballon. Ton équipier a toujours une passe.",
+    "nl": "Sta schuin achter de bal. Dan heeft je maat altijd een pass."
+   }
+  },
+  {
+   "id": "web_cb_base_open_2",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    50,
+    34
+   ],
+   "target": [
+    44,
+    74
+   ],
+   "decoys": [
+    [
+     44,
+     116
+    ],
+    [
+     44,
+     38
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "On attaque. Reste vers la ligne médiane, prêt pour leur contre.",
+    "nl": "Wij vallen aan. Blijf aan de middellijn, klaar voor hun tegenaanval."
+   }
+  },
+  {
+   "id": "cb_close_1",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    50,
+    88
+   ],
+   "target": [
+    42,
+    112
+   ],
+   "decoys": [
+    [
+     50,
+     78
+    ],
+    [
+     12,
+     110
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Reste entre le ballon et notre but.",
+    "nl": "Blijf tussen de bal en ons doel."
+   }
+  },
+  {
+   "id": "cb_close_2",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    15,
+    94
+   ],
+   "target": [
+    29,
+    114
+   ],
+   "decoys": [
+    [
+     15,
+     80
+    ],
+    [
+     78,
+     114
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Glisse vers le ballon et protège le but.",
+    "nl": "Schuif naar de bal en bescherm het doel."
+   }
+  },
+  {
+   "id": "web_cb_base_close_1",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    85,
+    94
+   ],
+   "target": [
+    50,
+    114
+   ],
+   "decoys": [
+    [
+     14,
+     112
+    ],
+    [
+     86,
+     82
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Glisse vers le milieu.",
+    "nl": "Bal aan de overkant? Schuif naar het midden."
+   }
+  },
+  {
+   "id": "web_cb_base_close_2",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    70,
+    84
+   ],
+   "target": [
+    42,
+    117
+   ],
+   "decoys": [
+    [
+     70,
+     72
+    ],
+    [
+     14,
+     120
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Regarde autour de toi ! Place-toi entre l’attaquant libre et notre but.",
+    "nl": "Kijk rond! Sta tussen de vrije spits en ons doel."
+   },
+   "forced_opponents": [
+    [
+     40,
+     104
+    ]
+   ]
+  },
+  {
+   "id": "fb_open_1",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    50,
+    133
+   ],
+   "target": [
+    8,
+    104
+   ],
+   "decoys": [
+    [
+     40,
+     122
+    ],
+    [
+     10,
+     58
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Le gardien a le ballon. Écarte-toi jusqu’à la ligne de touche.",
+    "nl": "De keeper heeft de bal. Ga breed, tot aan de zijlijn."
+   }
+  },
+  {
+   "id": "fb_open_2",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    50,
+    112
+   ],
+   "target": [
+    8,
+    90
+   ],
+   "decoys": [
+    [
+     38,
+     114
+    ],
+    [
+     45,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Là, un adversaire bloque la passe.",
+     "nl": "Daar staat een tegenstander in de weg."
+    }
+   ],
+   "tip": {
+    "fr": "Monte et écarte-toi. La passe est plus sûre.",
+    "nl": "Ga hoog en breed. Dan is de pass veilig."
+   }
+  },
+  {
+   "id": "web_fb_base_open_1",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    12,
+    50
+   ],
+   "target": [
+    24,
+    70
+   ],
+   "decoys": [
+    [
+     12,
+     104
+    ],
+    [
+     12,
+     38
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Viens derrière le ballon. Ton équipier a de l’aide.",
+    "nl": "Kom onder de bal. Dan heeft je maat hulp."
+   }
+  },
+  {
+   "id": "web_fb_base_open_2",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    85,
+    70
+   ],
+   "target": [
+    12,
+    74
+   ],
+   "decoys": [
+    [
+     48,
+     82
+    ],
+    [
+     12,
+     122
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop à l’intérieur. Reste large : le terrain reste grand.",
+     "nl": "Te ver naar binnen. Blijf breed: zo blijft het veld groot."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Reste large pour la longue passe.",
+    "nl": "Bal aan de overkant? Blijf breed voor de lange pass."
+   }
+  },
+  {
+   "id": "fb_close_1",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    15,
+    84
+   ],
+   "target": [
+    18,
+    108
+   ],
+   "decoys": [
+    [
+     15,
+     70
+    ],
+    [
+     52,
+     110
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de ton côté. Place-toi entre le ballon et notre but.",
+    "nl": "Bal op jouw kant. Sta tussen de bal en ons doel."
+   }
+  },
+  {
+   "id": "fb_close_2",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    85,
+    90
+   ],
+   "target": [
+    32,
+    112
+   ],
+   "decoys": [
+    [
+     8,
+     100
+    ],
+    [
+     76,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Rentre vers le milieu.",
+    "nl": "Bal aan de overkant? Schuif naar binnen."
+   }
+  },
+  {
+   "id": "web_fb_base_close_1",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    50,
+    80
+   ],
+   "target": [
+    26,
+    108
+   ],
+   "decoys": [
+    [
+     8,
+     84
+    ],
+    [
+     50,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon au milieu. Reste près de ton défenseur.",
+    "nl": "Bal in het midden. Blijf dicht bij je verdediger."
+   }
+  },
+  {
+   "id": "web_fb_base_close_2",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    42,
+    74
+   ],
+   "target": [
+    15,
+    104
+   ],
+   "decoys": [
+    [
+     42,
+     62
+    ],
+    [
+     46,
+     116
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Regarde autour de toi ! Marque le joueur libre de ton côté.",
+    "nl": "Kijk rond! Dek de vrije speler op jouw kant."
+   },
+   "forced_opponents": [
+    [
+     11,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "cm_open_1",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    40,
+    112
+   ],
+   "target": [
+    58,
+    90
+   ],
+   "decoys": [
+    [
+     42,
+     104
+    ],
+    [
+     44,
+     48
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Démarque-toi entre les adversaires. Montre-toi !",
+    "nl": "Kom vrij tussen de tegenstanders. Toon je!"
+   }
+  },
+  {
+   "id": "cm_open_2",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    12,
+    70
+   ],
+   "target": [
+    34,
+    76
+   ],
+   "decoys": [
+    [
+     12,
+     82
+    ],
+    [
+     82,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Aide ton équipier. Place-toi près de lui.",
+    "nl": "Help je maat. Sta kort naast hem."
+   }
+  },
+  {
+   "id": "web_cm_base_open_1",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    50,
+    42
+   ],
+   "target": [
+    36,
+    56
+   ],
+   "decoys": [
+    [
+     50,
+     98
+    ],
+    [
+     50,
+     32
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    }
+   ],
+   "tip": {
+    "fr": "Suis l’attaque par derrière. Prêt pour la frappe !",
+    "nl": "Loop mee achter de aanval. Klaar voor het schot!"
+   }
+  },
+  {
+   "id": "web_cm_base_open_2",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    56,
+    86
+   ],
+   "target": [
+    30,
+    64
+   ],
+   "decoys": [
+    [
+     54,
+     94
+    ],
+    [
+     30,
+     108
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon gagné ! Cours vite vers l’espace libre.",
+    "nl": "Bal gewonnen! Loop snel naar de vrije ruimte."
+   }
+  },
+  {
+   "id": "cm_close_1",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    50,
+    68
+   ],
+   "target": [
+    48,
+    92
+   ],
+   "decoys": [
+    [
+     48,
+     52
+    ],
+    [
+     10,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Place-toi devant nos défenseurs. Ferme le milieu.",
+    "nl": "Sta voor onze verdedigers. Sluit het midden."
+   }
+  },
+  {
+   "id": "cm_close_2",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    15,
+    74
+   ],
+   "target": [
+    36,
+    90
+   ],
+   "decoys": [
+    [
+     82,
+     86
+    ],
+    [
+     15,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Glisse du côté du ballon.",
+    "nl": "Schuif mee naar de kant van de bal."
+   }
+  },
+  {
+   "id": "web_cm_base_close_1",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    50,
+    54
+   ],
+   "target": [
+    48,
+    80
+   ],
+   "decoys": [
+    [
+     40,
+     32
+    ],
+    [
+     14,
+     50
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon perdu ? Reviens vite au milieu !",
+    "nl": "Bal kwijt? Snel terug naar het midden!"
+   }
+  },
+  {
+   "id": "web_cm_base_close_2",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    70,
+    80
+   ],
+   "target": [
+    42,
+    102
+   ],
+   "decoys": [
+    [
+     72,
+     68
+    ],
+    [
+     12,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Regarde autour de toi ! Marque le joueur libre au milieu.",
+    "nl": "Kijk rond! Dek de vrije speler in het midden."
+   },
+   "forced_opponents": [
+    [
+     40,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "w_open_1",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    46,
+    110
+   ],
+   "target": [
+    8,
+    74
+   ],
+   "decoys": [
+    [
+     38,
+     98
+    ],
+    [
+     46,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Là, un adversaire bloque la passe.",
+     "nl": "Daar staat een tegenstander in de weg."
+    }
+   ],
+   "tip": {
+    "fr": "Écarte-toi ! Va presque sur la ligne de touche.",
+    "nl": "Ga breed! Sta bijna op de zijlijn."
+   }
+  },
+  {
+   "id": "w_open_2",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    50,
+    75
+   ],
+   "target": [
+    10,
+    44
+   ],
+   "decoys": [
+    [
+     40,
+     68
+    ],
+    [
+     10,
+     98
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Monte et écarte-toi. Prêt pour le ballon !",
+    "nl": "Ga hoog en breed. Klaar voor de bal!"
+   }
+  },
+  {
+   "id": "web_w_base_open_1",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    85,
+    50
+   ],
+   "target": [
+    32,
+    28
+   ],
+   "decoys": [
+    [
+     8,
+     72
+    ],
+    [
+     80,
+     38
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Rentre vers le second poteau.",
+    "nl": "Bal aan de overkant? Kom binnen, naar de tweede paal."
+   }
+  },
+  {
+   "id": "web_w_base_open_2",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    10,
+    92
+   ],
+   "target": [
+    28,
+    56
+   ],
+   "decoys": [
+    [
+     10,
+     82
+    ],
+    [
+     72,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier monte. Va dans l’espace libre à l’intérieur.",
+    "nl": "Je maat komt op. Loop naar de vrije ruimte binnen."
+   }
+  },
+  {
+   "id": "w_close_1",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    15,
+    74
+   ],
+   "target": [
+    20,
+    98
+   ],
+   "decoys": [
+    [
+     15,
+     58
+    ],
+    [
+     50,
+     38
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Reviens ! Aide de ton côté.",
+    "nl": "Kom terug! Help op jouw kant."
+   },
+   "target_11": [
+    18,
+    88
+   ]
+  },
+  {
+   "id": "w_close_2",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    85,
+    80
+   ],
+   "target": [
+    32,
+    94
+   ],
+   "decoys": [
+    [
+     8,
+     66
+    ],
+    [
+     80,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Rentre vers le milieu.",
+    "nl": "Bal aan de overkant? Schuif naar binnen."
+   },
+   "target_11": [
+    30,
+    80
+   ]
+  },
+  {
+   "id": "web_w_base_close_1",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    50,
+    70
+   ],
+   "target": [
+    30,
+    92
+   ],
+   "decoys": [
+    [
+     8,
+     48
+    ],
+    [
+     48,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon au milieu. Reviens et réduis l’espace.",
+    "nl": "Bal in het midden. Kom terug en maak het klein."
+   },
+   "target_11": [
+    28,
+    78
+   ]
+  },
+  {
+   "id": "web_w_base_close_2",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    24,
+    24
+   ],
+   "target": [
+    30,
+    41
+   ],
+   "decoys": [
+    [
+     24,
+     12
+    ],
+    [
+     24,
+     104
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Leur défenseur est près de toi. Mets la pression !",
+    "nl": "Hun verdediger is dicht bij jou. Zet druk!"
+   },
+   "press": true
+  },
+  {
+   "id": "st_open_1",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    50,
+    112
+   ],
+   "target": [
+    50,
+    54
+   ],
+   "decoys": [
+    [
+     50,
+     94
+    ],
+    [
+     14,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Reste haut. Tu rends le terrain long.",
+    "nl": "Blijf hoog. Zo maak jij het veld lang."
+   }
+  },
+  {
+   "id": "st_open_2",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    12,
+    60
+   ],
+   "target": [
+    45,
+    32
+   ],
+   "decoys": [
+    [
+     12,
+     48
+    ],
+    [
+     45,
+     92
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Va devant le but. Prêt pour le centre !",
+    "nl": "Loop voor het doel. Klaar voor de voorzet!"
+   }
+  },
+  {
+   "id": "web_st_base_open_1",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    50,
+    76
+   ],
+   "target": [
+    34,
+    42
+   ],
+   "decoys": [
+    [
+     50,
+     66
+    ],
+    [
+     50,
+     14
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Ici, personne ne peut te faire la passe.",
+     "nl": "Hier kan niemand je aanspelen."
+    }
+   ],
+   "tip": {
+    "fr": "Va dans l’espace à côté du défenseur.",
+    "nl": "Loop in de ruimte naast de verdediger."
+   }
+  },
+  {
+   "id": "web_st_base_open_2",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    88,
+    46
+   ],
+   "target": [
+    56,
+    28
+   ],
+   "decoys": [
+    [
+     86,
+     34
+    ],
+    [
+     20,
+     72
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Va au premier poteau.",
+    "nl": "Bal op de kant? Loop naar de eerste paal."
+   }
+  },
+  {
+   "id": "st_close_1",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    40,
+    30
+   ],
+   "target": [
+    42,
+    46
+   ],
+   "decoys": [
+    [
+     40,
+     16
+    ],
+    [
+     42,
+     92
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Tu es le premier défenseur. Mets la pression !",
+    "nl": "Jij bent de eerste verdediger. Zet druk!"
+   },
+   "press": true
+  },
+  {
+   "id": "st_close_2",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    50,
+    8
+   ],
+   "target": [
+    50,
+    36
+   ],
+   "decoys": [
+    [
+     50,
+     18
+    ],
+    [
+     50,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Leur gardien a le ballon. Ferme la passe vers le milieu.",
+    "nl": "Hun keeper heeft de bal. Sluit de pass naar het midden."
+   },
+   "press": true
+  },
+  {
+   "id": "web_st_base_close_1",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    50,
+    64
+   ],
+   "target": [
+    50,
+    80
+   ],
+   "decoys": [
+    [
+     50,
+     40
+    ],
+    [
+     10,
+     40
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon passé ? Reviens derrière le ballon.",
+    "nl": "Bal voorbij? Kom terug, achter de bal."
+   }
+  },
+  {
+   "id": "web_st_base_close_2",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    15,
+    60
+   ],
+   "target": [
+    38,
+    72
+   ],
+   "decoys": [
+    [
+     38,
+     34
+    ],
+    [
+     85,
+     50
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Viens au milieu pour aider.",
+    "nl": "Bal op de kant? Kom naar het midden om te helpen."
+   }
+  },
+  {
+   "id": "web_gk_base_open_3",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    14,
+    88
+   ],
+   "target": [
+    34,
+    118
+   ],
+   "decoys": [
+    [
+     78,
+     124
+    ],
+    [
+     14,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ici, personne ne peut te faire la passe.",
+     "nl": "Hier kan niemand je aanspelen."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Glisse de ce côté.",
+    "nl": "Bal op de flank? Schuif mee naar die kant."
+   }
+  },
+  {
+   "id": "web_gk_base_open_4",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    50,
+    100
+   ],
+   "target": [
+    50,
+    122
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     50,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier est sous pression. Sois prêt, juste derrière lui.",
+    "nl": "Je maat is onder druk. Sta klaar, recht achter hem."
+   }
+  },
+  {
+   "id": "web_gk_base_close_3",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    82,
+    90
+   ],
+   "target": [
+    56,
+    124
+   ],
+   "decoys": [
+    [
+     24,
+     124
+    ],
+    [
+     56,
+     98
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Glisse dans ton but.",
+    "nl": "Bal op de kant? Schuif mee in je doel."
+   }
+  },
+  {
+   "id": "web_gk_base_close_4",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    50,
+    76
+   ],
+   "target": [
+    50,
+    116
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     14,
+     118
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    }
+   ],
+   "tip": {
+    "fr": "Ils avancent. Sois prêt, devant ton but.",
+    "nl": "Ze komen naar voor. Sta klaar, voor je doel."
+   }
+  },
+  {
+   "id": "web_cb_base_open_3",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    78,
+    100
+   ],
+   "target": [
+    46,
+    108
+   ],
+   "decoys": [
+    [
+     12,
+     116
+    ],
+    [
+     78,
+     112
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    },
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Glisse vers le milieu.",
+    "nl": "Bal aan de overkant? Schuif mee naar het midden."
+   }
+  },
+  {
+   "id": "web_cb_base_open_4",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    30,
+    60
+   ],
+   "target": [
+    36,
+    88
+   ],
+   "decoys": [
+    [
+     36,
+     124
+    ],
+    [
+     30,
+     48
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier dribble vers l’avant. Suis-le à distance.",
+    "nl": "Je maat dribbelt naar voor. Volg op afstand."
+   }
+  },
+  {
+   "id": "web_cb_base_close_3",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    50,
+    60
+   ],
+   "target": [
+    42,
+    100
+   ],
+   "decoys": [
+    [
+     42,
+     130
+    ],
+    [
+     50,
+     48
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon encore loin ? Monte et reste près de ton équipe.",
+    "nl": "Bal nog ver? Schuif op en blijf dicht bij je ploeg."
+   }
+  },
+  {
+   "id": "web_cb_base_close_4",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    30,
+    104
+   ],
+   "target": [
+    40,
+    122
+   ],
+   "decoys": [
+    [
+     30,
+     92
+    ],
+    [
+     82,
+     118
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon près de notre but ! Place-toi devant le but.",
+    "nl": "Bal dicht bij ons doel! Sta voor het doel."
+   }
+  },
+  {
+   "id": "web_fb_base_open_3",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    50,
+    84
+   ],
+   "target": [
+    8,
+    62
+   ],
+   "decoys": [
+    [
+     36,
+     92
+    ],
+    [
+     10,
+     112
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon au milieu ? Monte le long de la ligne de touche.",
+    "nl": "Bal in het midden? Loop hoog langs de zijlijn."
+   }
+  },
+  {
+   "id": "web_fb_base_open_4",
+   "theme": "",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    34,
+    116
+   ],
+   "target": [
+    8,
+    100
+   ],
+   "decoys": [
+    [
+     30,
+     126
+    ],
+    [
+     40,
+     92
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Là, un adversaire bloque la passe.",
+     "nl": "Daar staat een tegenstander in de weg."
+    }
+   ],
+   "tip": {
+    "fr": "Écarte-toi. Il peut te faire la passe.",
+    "nl": "Maak je breed. Zo kan hij naar jou passen."
+   }
+  },
+  {
+   "id": "web_fb_base_close_3",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    10,
+    62
+   ],
+   "target": [
+    16,
+    92
+   ],
+   "decoys": [
+    [
+     10,
+     48
+    ],
+    [
+     50,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "L’ailier arrive. Attends-le devant lui, pas derrière.",
+    "nl": "De flankspeler komt. Wacht voor hem, niet achter hem."
+   }
+  },
+  {
+   "id": "web_fb_base_close_4",
+   "theme": "",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    60,
+    104
+   ],
+   "target": [
+    36,
+    118
+   ],
+   "decoys": [
+    [
+     8,
+     110
+    ],
+    [
+     62,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon près de notre but ? Viens vers le but.",
+    "nl": "Bal dicht bij ons doel? Kom naar het doel toe."
+   }
+  },
+  {
+   "id": "web_cm_base_open_3",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    85,
+    78
+   ],
+   "target": [
+    60,
+    78
+   ],
+   "decoys": [
+    [
+     14,
+     78
+    ],
+    [
+     85,
+     62
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté ? Viens de ce côté pour aider.",
+    "nl": "Bal op de flank? Kom naar die kant om te helpen."
+   }
+  },
+  {
+   "id": "web_cm_base_open_4",
+   "theme": "",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    50,
+    133
+   ],
+   "target": [
+    32,
+    100
+   ],
+   "decoys": [
+    [
+     50,
+     118
+    ],
+    [
+     50,
+     54
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Le gardien a le ballon. Montre-toi sur une place libre.",
+    "nl": "De keeper heeft de bal. Toon je op een vrije plek."
+   }
+  },
+  {
+   "id": "web_cm_base_close_3",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    50,
+    90
+   ],
+   "target": [
+    50,
+    108
+   ],
+   "decoys": [
+    [
+     50,
+     72
+    ],
+    [
+     12,
+     108
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon passé ? Reviens et aide.",
+    "nl": "Bal voorbij jou? Loop terug en help."
+   }
+  },
+  {
+   "id": "web_cm_base_close_4",
+   "theme": "",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    30,
+    40
+   ],
+   "target": [
+    38,
+    62
+   ],
+   "decoys": [
+    [
+     30,
+     24
+    ],
+    [
+     38,
+     112
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon loin devant ? Monte et ferme le milieu.",
+    "nl": "Bal ver voor? Schuif op en sluit het midden."
+   }
+  },
+  {
+   "id": "web_w_base_open_3",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    14,
+    112
+   ],
+   "target": [
+    8,
+    84
+   ],
+   "decoys": [
+    [
+     14,
+     102
+    ],
+    [
+     50,
+     72
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier derrière toi a le ballon. Reste large et demande-le.",
+    "nl": "Je maat achter jou heeft de bal. Blijf breed en vraag hem."
+   }
+  },
+  {
+   "id": "web_w_base_open_4",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    50,
+    40
+   ],
+   "target": [
+    26,
+    26
+   ],
+   "decoys": [
+    [
+     10,
+     70
+    ],
+    [
+     50,
+     30
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    }
+   ],
+   "tip": {
+    "fr": "Attaque ! Cours vers le but.",
+    "nl": "Aanval! Loop naar het doel."
+   }
+  },
+  {
+   "id": "web_w_base_close_3",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    40,
+    100
+   ],
+   "target": [
+    30,
+    112
+   ],
+   "decoys": [
+    [
+     12,
+     70
+    ],
+    [
+     40,
+     86
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Danger ! Reviens tout en arrière.",
+    "nl": "Gevaar! Kom helemaal terug."
+   },
+   "target_11": [
+    28,
+    100
+   ]
+  },
+  {
+   "id": "web_w_base_close_4",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    60,
+    40
+   ],
+   "target": [
+    38,
+    56
+   ],
+   "decoys": [
+    [
+     8,
+     30
+    ],
+    [
+     60,
+     24
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon encore loin devant ? Rentre et aide à presser.",
+    "nl": "Bal nog ver voor? Schuif naar binnen en help druk zetten."
+   }
+  },
+  {
+   "id": "web_st_base_open_3",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    50,
+    133
+   ],
+   "target": [
+    50,
+    62
+   ],
+   "decoys": [
+    [
+     50,
+     112
+    ],
+    [
+     14,
+     124
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Le gardien a le ballon. Reste haut, vers la ligne médiane.",
+    "nl": "De keeper heeft de bal. Blijf hoog aan de middenlijn."
+   }
+  },
+  {
+   "id": "web_st_base_open_4",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    22,
+    38
+   ],
+   "target": [
+    46,
+    26
+   ],
+   "decoys": [
+    [
+     22,
+     28
+    ],
+    [
+     46,
+     80
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon sur le côté, près de leur but. Place-toi devant le but !",
+    "nl": "Bal op de flank, vlak bij hun doel. Sta voor het doel!"
+   }
+  },
+  {
+   "id": "web_st_base_close_3",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    82,
+    26
+   ],
+   "target": [
+    60,
+    38
+   ],
+   "decoys": [
+    [
+     20,
+     26
+    ],
+    [
+     82,
+     12
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon près de leur ligne. Glisse et mets la pression.",
+    "nl": "Bal bij hun zijlijn. Schuif mee en zet druk."
+   },
+   "press": true
+  },
+  {
+   "id": "web_st_base_close_4",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    50,
+    92
+   ],
+   "target": [
+    50,
+    76
+   ],
+   "decoys": [
+    [
+     50,
+     30
+    ],
+    [
+     12,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon loin derrière toi ? Reviens jusqu’au milieu.",
+    "nl": "Bal ver voorbij jou? Kom terug tot aan het midden."
+   }
+  },
+  {
+   "id": "web_w_base_open_5",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    50,
+    100
+   ],
+   "target": [
+    38,
+    72
+   ],
+   "decoys": [
+    [
+     12,
+     62
+    ],
+    [
+     50,
+     88
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ton équipier est déjà là. Cherche une autre place.",
+     "nl": "Daar staat je maat al. Zoek een andere plek."
+    },
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier va à ta place. Prends la sienne !",
+    "nl": "Je maat loopt naar jouw plek. Neem jij de zijne!"
+   },
+   "only5": true,
+   "mates": [
+    [
+     12,
+     62
+    ]
+   ]
+  },
+  {
+   "id": "web_w_base_open_6",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    86,
+    64
+   ],
+   "target": [
+    16,
+    54
+   ],
+   "decoys": [
+    [
+     70,
+     64
+    ],
+    [
+     18,
+     110
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de l’autre côté ? Reste loin : le losange reste grand.",
+    "nl": "Bal aan de overkant? Blijf ver weg: zo is de ruit groot."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_w_base_open_7",
+   "theme": "",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    50,
+    42
+   ],
+   "target": [
+    24,
+    36
+   ],
+   "decoys": [
+    [
+     50,
+     28
+    ],
+    [
+     14,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "L’attaquant a le ballon. Viens à côté, prêt pour la passe ou le rebond.",
+    "nl": "De spits heeft de bal. Kom ernaast, klaar voor de pass of de rebound."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_w_base_close_5",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    60,
+    84
+   ],
+   "target": [
+    44,
+    112
+   ],
+   "decoys": [
+    [
+     60,
+     72
+    ],
+    [
+     10,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ton défenseur va au ballon. Prends sa place !",
+    "nl": "Je verdediger gaat naar de bal. Neem jij zijn plek in!"
+   },
+   "only5": true
+  },
+  {
+   "id": "web_w_base_close_6",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    12,
+    60
+   ],
+   "target": [
+    18,
+    76
+   ],
+   "decoys": [
+    [
+     12,
+     46
+    ],
+    [
+     62,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de ton côté ? C’est à toi ! Ferme le chemin vers notre but.",
+    "nl": "Bal op jouw kant? Jij gaat! Sluit de weg naar ons doel."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_w_base_close_7",
+   "theme": "",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    56,
+    74
+   ],
+   "target": [
+    24,
+    104
+   ],
+   "decoys": [
+    [
+     56,
+     60
+    ],
+    [
+     20,
+     68
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Un joueur court derrière toi. Reste avec lui et regarde le ballon.",
+    "nl": "Een speler loopt achter je. Blijf bij hem en kijk naar de bal."
+   },
+   "only5": true,
+   "forced_opponents": [
+    [
+     20,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "web_st_base_open_5",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    50,
+    100
+   ],
+   "target": [
+    68,
+    56
+   ],
+   "decoys": [
+    [
+     50,
+     62
+    ],
+    [
+     50,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Là, un adversaire bloque la passe.",
+     "nl": "Daar staat een tegenstander in de weg."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Quelqu’un est près de toi ? Pars vers le côté libre.",
+    "nl": "Er staat iemand bij jou? Loop weg, naar de vrije kant."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_st_base_open_6",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    14,
+    72
+   ],
+   "target": [
+    40,
+    46
+   ],
+   "decoys": [
+    [
+     14,
+     56
+    ],
+    [
+     84,
+     50
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Place-toi en diagonale devant le ballon. Tu formes un triangle.",
+    "nl": "Kom schuin voor de bal. Zo maak je een driehoek."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_st_base_open_7",
+   "theme": "",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    10,
+    30
+   ],
+   "target": [
+    44,
+    20
+   ],
+   "decoys": [
+    [
+     10,
+     16
+    ],
+    [
+     44,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon près de la ligne de but ? Place-toi devant le but, prêt à marquer.",
+    "nl": "Bal bij de achterlijn? Sta voor het doel, klaar om te scoren."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_st_base_close_5",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    18,
+    30
+   ],
+   "target": [
+    34,
+    44
+   ],
+   "decoys": [
+    [
+     18,
+     16
+    ],
+    [
+     80,
+     40
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Place-toi à l’intérieur. Pousse-le vers la ligne de touche.",
+    "nl": "Sta aan de binnenkant. Stuur hem naar de zijlijn."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_st_base_close_6",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    80,
+    90
+   ],
+   "target": [
+    52,
+    80
+   ],
+   "decoys": [
+    [
+     50,
+     30
+    ],
+    [
+     85,
+     74
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon passé ? Reviens au milieu pour la passe en retrait.",
+    "nl": "Bal voorbij jou? Kom terug naar het midden, voor de pass naar achter."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_st_base_close_7",
+   "theme": "",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    50,
+    48
+   ],
+   "target": [
+    50,
+    62
+   ],
+   "decoys": [
+    [
+     50,
+     34
+    ],
+    [
+     12,
+     62
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon juste devant toi. Place-toi entre le ballon et notre but.",
+    "nl": "Bal recht voor jou. Sta tussen de bal en ons doel."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_cb_base_open_5",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    12,
+    48
+   ],
+   "target": [
+    40,
+    82
+   ],
+   "decoys": [
+    [
+     40,
+     46
+    ],
+    [
+     40,
+     124
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon loin devant ? Monte vers la ligne médiane, mais reste le dernier.",
+    "nl": "Bal ver voor? Kom tot aan de middenlijn, maar blijf de laatste man."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_cb_base_open_6",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    12,
+    100
+   ],
+   "target": [
+    38,
+    112
+   ],
+   "decoys": [
+    [
+     12,
+     114
+    ],
+    [
+     80,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier est bloqué sur la ligne ? Viens derrière lui : donne-lui une solution.",
+    "nl": "Je maat staat vast op de zijlijn? Kom achter hem: geef hem een uitweg."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_cb_base_open_7",
+   "theme": "",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    50,
+    110
+   ],
+   "target": [
+    80,
+    92
+   ],
+   "decoys": [
+    [
+     52,
+     118
+    ],
+    [
+     50,
+     62
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Ballon gagné ? Écarte-toi vite !",
+    "nl": "Bal gewonnen? Ga snel breed!"
+   },
+   "only5": true
+  },
+  {
+   "id": "web_cb_base_close_5",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    50,
+    76
+   ],
+   "target": [
+    50,
+    100
+   ],
+   "decoys": [
+    [
+     50,
+     62
+    ],
+    [
+     12,
+     118
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Dernier joueur ! Ne va pas au ballon. Attends-le devant le but.",
+    "nl": "Laatste man! Ga niet naar de bal. Wacht op hem, voor het doel."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_cb_base_close_6",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    24,
+    90
+   ],
+   "target": [
+    44,
+    108
+   ],
+   "decoys": [
+    [
+     24,
+     76
+    ],
+    [
+     84,
+     108
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Deux contre un ? Place-toi au milieu. Rends la passe difficile.",
+    "nl": "Twee tegen één? Sta in het midden. Maak de pass moeilijk."
+   },
+   "only5": true,
+   "press": true,
+   "forced_opponents": [
+    [
+     70,
+     92
+    ]
+   ]
+  },
+  {
+   "id": "web_cb_base_close_7",
+   "theme": "",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    50,
+    110
+   ],
+   "target": [
+    44,
+    122
+   ],
+   "decoys": [
+    [
+     50,
+     96
+    ],
+    [
+     84,
+     122
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Danger ! Place-toi entre le ballon et le but, avec le gardien.",
+    "nl": "Gevaar! Sta tussen de bal en het doel, samen met de keeper."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_gk_base_open_5",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    52,
+    108
+   ],
+   "target": [
+    72,
+    124
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     30,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier est sous pression. Montre-toi en diagonale derrière lui.",
+    "nl": "Je maat is onder druk. Toon je schuin achter hem."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_gk_base_open_6",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    12,
+    100
+   ],
+   "target": [
+    30,
+    120
+   ],
+   "decoys": [
+    [
+     72,
+     124
+    ],
+    [
+     12,
+     84
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ici, personne ne peut te faire la passe.",
+     "nl": "Hier kan niemand je aanspelen."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon de ton côté. Reste près pour aider.",
+    "nl": "Bal op jouw kant. Blijf dichtbij om te helpen."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_gk_base_open_7",
+   "theme": "",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    50,
+    40
+   ],
+   "target": [
+    50,
+    94
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     50,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "On attaque à quatre. Tu es le cinquième : sors loin de ton but.",
+    "nl": "Wij vallen aan met vier. Jij bent de vijfde: kom ver uit je doel."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_gk_base_close_5",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    70,
+    95
+   ],
+   "target": [
+    58,
+    120
+   ],
+   "decoys": [
+    [
+     30,
+     124
+    ],
+    [
+     60,
+     137
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    },
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    }
+   ],
+   "tip": {
+    "fr": "Il arrive du côté. Fais un pas vers ce poteau.",
+    "nl": "Hij komt van de kant. Doe een stap naar die paal."
+   },
+   "only5": true
+  },
+  {
+   "id": "web_gk_base_close_6",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    50,
+    110
+   ],
+   "target": [
+    50,
+    124
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     28,
+     124
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    }
+   ],
+   "tip": {
+    "fr": "Il est tout près. Fais un pas en avant et attends le bon moment.",
+    "nl": "Hij is dichtbij. Kom een stap uit en wacht op het juiste moment."
+   },
+   "only5": true,
+   "press": true
+  },
+  {
+   "id": "web_gk_base_close_7",
+   "theme": "",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    50,
+    60
+   ],
+   "target": [
+    50,
+    108
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     50,
+     72
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Derrière notre dernier joueur, il y a de l’espace. Ce ballon est pour toi.",
+    "nl": "Achter onze laatste man ligt ruimte. Die bal is voor jou."
+   },
+   "only5": true
+  },
+  {
+   "id": "p_st_1",
+   "theme": "press2",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    16,
+    36
+   ],
+   "target": [
+    29,
+    33
+   ],
+   "decoys": [
+    [
+     17,
+     45
+    ],
+    [
+     50,
+     76
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ton équipier est déjà là. Cherche une autre place.",
+     "nl": "Daar staat je maat al. Zoek een andere plek."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, ferme la passe vers l’intérieur : il est coincé contre la ligne.",
+    "nl": "Je maat zet druk. Jij sluit de pass naar binnen: hij zit vast aan de lijn."
+   }
+  },
+  {
+   "id": "p_st_2",
+   "theme": "press2",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    30,
+    22
+   ],
+   "target": [
+    44,
+    24
+   ],
+   "decoys": [
+    [
+     24,
+     8
+    ],
+    [
+     50,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, ferme la passe vers leur autre défenseur.",
+    "nl": "Je maat zet druk. Jij sluit de pass naar hun andere verdediger."
+   }
+  },
+  {
+   "id": "p_w_1",
+   "theme": "press2",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    14,
+    58
+   ],
+   "target": [
+    24,
+    51
+   ],
+   "decoys": [
+    [
+     15,
+     67
+    ],
+    [
+     14,
+     24
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ton équipier est déjà là. Cherche une autre place.",
+     "nl": "Daar staat je maat al. Zoek een andere plek."
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse par derrière. Toi, viens par devant : à deux, vous prenez le ballon.",
+    "nl": "Je maat zet druk van achter. Jij komt van voor: samen pakken jullie de bal."
+   }
+  },
+  {
+   "id": "p_w_2",
+   "theme": "press2",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    20,
+    70
+   ],
+   "target": [
+    26,
+    62
+   ],
+   "decoys": [
+    [
+     21,
+     79
+    ],
+    [
+     14,
+     30
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ton équipier est déjà là. Cherche une autre place.",
+     "nl": "Daar staat je maat al. Zoek een andere plek."
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, viens aider et ferme la passe en retrait.",
+    "nl": "Je maat zet druk. Jij komt erbij en sluit de pass terug."
+   }
+  },
+  {
+   "id": "p_cb_1",
+   "theme": "press2",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    16,
+    82
+   ],
+   "target": [
+    27,
+    96
+   ],
+   "decoys": [
+    [
+     12,
+     70
+    ],
+    [
+     70,
+     108
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, tu couvres derrière lui, côté intérieur.",
+    "nl": "Je maat zet druk. Jij dekt achter hem, aan de binnenkant."
+   }
+  },
+  {
+   "id": "p_cb_2",
+   "theme": "press2",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    30,
+    70
+   ],
+   "target": [
+    38,
+    86
+   ],
+   "decoys": [
+    [
+     26,
+     58
+    ],
+    [
+     30,
+     122
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, reste en diagonale derrière lui : notre but est protégé.",
+    "nl": "Je maat zet druk. Jij blijft schuin achter hem: zo is ons doel veilig."
+   }
+  },
+  {
+   "id": "p_fb_1",
+   "theme": "press2",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    16,
+    62
+   ],
+   "target": [
+    22,
+    76
+   ],
+   "decoys": [
+    [
+     12,
+     46
+    ],
+    [
+     40,
+     110
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, couvre derrière lui : s’il passe, tu es là.",
+    "nl": "Je maat zet druk. Jij dekt achter hem: komt hij voorbij, dan sta jij er."
+   }
+  },
+  {
+   "id": "p_cm_1",
+   "theme": "press2",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    22,
+    54
+   ],
+   "target": [
+    33,
+    51
+   ],
+   "decoys": [
+    [
+     23,
+     63
+    ],
+    [
+     50,
+     96
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ton équipier est déjà là. Cherche une autre place.",
+     "nl": "Daar staat je maat al. Zoek een andere plek."
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier presse. Toi, ferme la passe vers le milieu.",
+    "nl": "Je maat zet druk. Jij sluit de pass naar het midden."
+   }
+  },
+  {
+   "id": "o_w_1",
+   "theme": "one2",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    28,
+    60
+   ],
+   "target": [
+    14,
+    44
+   ],
+   "decoys": [
+    [
+     24,
+     62
+    ],
+    [
+     14,
+     76
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Une-deux ! Passe et file dans le dos du défenseur : ton équipier te la redonne.",
+    "nl": "Een-twee! Speel en loop in de rug van de verdediger: je maat geeft hem terug."
+   },
+   "forced_opponents": [
+    [
+     31,
+     54
+    ]
+   ]
+  },
+  {
+   "id": "o_w_2",
+   "theme": "one2",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    34,
+    40
+   ],
+   "target": [
+    18,
+    26
+   ],
+   "decoys": [
+    [
+     30,
+     42
+    ],
+    [
+     12,
+     64
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Passe et va ! Derrière le défenseur, tu récupères le ballon.",
+    "nl": "Speel en loop! Achter de verdediger krijg je de bal terug."
+   },
+   "forced_opponents": [
+    [
+     38,
+     34
+    ]
+   ]
+  },
+  {
+   "id": "o_st_1",
+   "theme": "one2",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    20,
+    46
+   ],
+   "target": [
+    38,
+    24
+   ],
+   "decoys": [
+    [
+     26,
+     44
+    ],
+    [
+     50,
+     64
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Tu as donné le ballon. Maintenant file dans le dos de ton défenseur !",
+    "nl": "Je gaf de bal af. Loop nu door in de rug van je verdediger!"
+   },
+   "forced_opponents": [
+    [
+     30,
+     40
+    ]
+   ]
+  },
+  {
+   "id": "o_st_2",
+   "theme": "one2",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    60,
+    44
+   ],
+   "target": [
+    46,
+    22
+   ],
+   "decoys": [
+    [
+     56,
+     40
+    ],
+    [
+     50,
+     62
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Une-deux au milieu : passe ton adversaire et file vers le but.",
+    "nl": "Een-twee in het midden: loop voorbij je man naar het doel."
+   },
+   "forced_opponents": [
+    [
+     64,
+     36
+    ]
+   ]
+  },
+  {
+   "id": "o_fb_1",
+   "theme": "one2",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    22,
+    70
+   ],
+   "target": [
+    8,
+    54
+   ],
+   "decoys": [
+    [
+     24,
+     76
+    ],
+    [
+     14,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Ton équipier a le ballon. Passe à côté de lui le long de la ligne : le débordement !",
+    "nl": "Je maat heeft de bal. Loop voorbij hem langs de lijn: de overlap!"
+   },
+   "forced_opponents": [
+    [
+     28,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "o_fb_2",
+   "theme": "one2",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    30,
+    84
+   ],
+   "target": [
+    12,
+    70
+   ],
+   "decoys": [
+    [
+     26,
+     86
+    ],
+    [
+     12,
+     104
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Une-deux : passe et monte le long de la ligne.",
+    "nl": "Een-twee: speel en loop vooruit langs de kant."
+   },
+   "forced_opponents": [
+    [
+     34,
+     78
+    ]
+   ]
+  },
+  {
+   "id": "o_cm_1",
+   "theme": "one2",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    40,
+    58
+   ],
+   "target": [
+    30,
+    40
+   ],
+   "decoys": [
+    [
+     36,
+     60
+    ],
+    [
+     40,
+     86
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Passe et va ! Ton équipier te la redonne dans ta course.",
+    "nl": "Speel en loop! Je maat geeft hem terug in je loop."
+   },
+   "forced_opponents": [
+    [
+     44,
+     52
+    ]
+   ]
+  },
+  {
+   "id": "o_cm_2",
+   "theme": "one2",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    24,
+    64
+   ],
+   "target": [
+    38,
+    48
+   ],
+   "decoys": [
+    [
+     28,
+     66
+    ],
+    [
+     40,
+     90
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Une-deux par l’intérieur : file dans l’espace derrière le défenseur.",
+    "nl": "Een-twee langs binnen: loop in de ruimte achter de verdediger."
+   },
+   "forced_opponents": [
+    [
+     22,
+     56
+    ]
+   ]
+  },
+  {
+   "id": "b_w_1",
+   "theme": "back",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    44,
+    62
+   ],
+   "target": [
+    32,
+    84
+   ],
+   "decoys": [
+    [
+     14,
+     40
+    ],
+    [
+     44,
+     52
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon perdu ! Sprinte jusqu’entre le ballon et notre but.",
+    "nl": "Bal kwijt! Sprint terug tot tussen de bal en ons doel."
+   }
+  },
+  {
+   "id": "b_w_2",
+   "theme": "back",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    26,
+    48
+   ],
+   "target": [
+    20,
+    72
+   ],
+   "decoys": [
+    [
+     12,
+     34
+    ],
+    [
+     26,
+     40
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Leur contre arrive de ton côté. Reviens vite !",
+    "nl": "Hun tegenaanval komt langs jouw kant. Loop snel terug!"
+   }
+  },
+  {
+   "id": "b_st_1",
+   "theme": "back",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    42,
+    62
+   ],
+   "target": [
+    46,
+    74
+   ],
+   "decoys": [
+    [
+     40,
+     32
+    ],
+    [
+     42,
+     52
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon perdu ! Reviens et place-toi devant le ballon : gêne-le.",
+    "nl": "Bal kwijt! Loop terug en sta voor de bal: maak het hem moeilijk."
+   },
+   "press": true
+  },
+  {
+   "id": "b_st_2",
+   "theme": "back",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    70,
+    54
+   ],
+   "target": [
+    58,
+    68
+   ],
+   "decoys": [
+    [
+     60,
+     28
+    ],
+    [
+     72,
+     44
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Contre-attaque ! Reviens par l’intérieur, entre le ballon et le but.",
+    "nl": "Tegenaanval! Kom terug aan de binnenkant, tussen bal en doel."
+   }
+  },
+  {
+   "id": "b_cb_1",
+   "theme": "back",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    36,
+    58
+   ],
+   "target": [
+    42,
+    100
+   ],
+   "decoys": [
+    [
+     36,
+     66
+    ],
+    [
+     14,
+     104
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ne plonge pas : recule d’abord, entre le ballon et le but.",
+     "nl": "Niet erin vliegen: eerst terug, tussen bal en doel."
+    },
+    {
+     "fr": "Trop sur le côté. Le milieu est ouvert.",
+     "nl": "Te ver aan de kant. Het midden staat open."
+    }
+   ],
+   "tip": {
+    "fr": "Contre-attaque ! Ne plonge pas : recule et protège le but.",
+    "nl": "Tegenaanval! Niet erin vliegen: loop terug en bescherm het doel."
+   }
+  },
+  {
+   "id": "b_cb_2",
+   "theme": "back",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    62,
+    50
+   ],
+   "target": [
+    48,
+    96
+   ],
+   "decoys": [
+    [
+     62,
+     58
+    ],
+    [
+     50,
+     54
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Ne plonge pas : recule d’abord, entre le ballon et le but.",
+     "nl": "Niet erin vliegen: eerst terug, tussen bal en doel."
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Ils arrivent vite. D’abord reculer, ensuite attaquer le ballon.",
+    "nl": "Ze komen met snelheid. Eerst terug, dan pas aanvallen."
+   }
+  },
+  {
+   "id": "b_gk_1",
+   "theme": "back",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    40,
+    64
+   ],
+   "target": [
+    46,
+    113
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     42,
+     88
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Contre-attaque ! Viens au bord de ta surface : les longs ballons sont pour toi.",
+    "nl": "Tegenaanval! Kom naar de rand van je zestien: lange ballen zijn voor jou."
+   }
+  },
+  {
+   "id": "b_gk_2",
+   "theme": "back",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    30,
+    80
+   ],
+   "target": [
+    44,
+    118
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     34,
+     96
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Il arrive vite ! Sors un peu de ton but, du côté du ballon.",
+    "nl": "Hij komt snel! Kom wat uit je doel, aan de kant van de bal."
+   }
+  },
+  {
+   "id": "b_fb_1",
+   "theme": "back",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    40,
+    64
+   ],
+   "target": [
+    30,
+    100
+   ],
+   "decoys": [
+    [
+     12,
+     56
+    ],
+    [
+     40,
+     72
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Ne plonge pas : recule d’abord, entre le ballon et le but.",
+     "nl": "Niet erin vliegen: eerst terug, tussen bal en doel."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon perdu ! Reviens vers l’intérieur, entre le ballon et le but.",
+    "nl": "Bal kwijt! Loop terug naar binnen, tussen bal en doel."
+   }
+  },
+  {
+   "id": "b_cm_1",
+   "theme": "back",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    44,
+    56
+   ],
+   "target": [
+    46,
+    82
+   ],
+   "decoys": [
+    [
+     30,
+     38
+    ],
+    [
+     44,
+     48
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Tu restes sur place. Vite, reviens !",
+     "nl": "Je blijft staan. Snel terug!"
+    },
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    }
+   ],
+   "tip": {
+    "fr": "Ballon perdu ! Sprinte jusque devant notre défense.",
+    "nl": "Bal kwijt! Sprint terug tot voor onze verdediging."
+   }
+  },
+  {
+   "id": "s_st_1",
+   "theme": "set",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    4,
+    4
+   ],
+   "target": [
+    42,
+    10
+   ],
+   "decoys": [
+    [
+     10,
+     8
+    ],
+    [
+     50,
+     40
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Corner ! Va au premier poteau, devant ton défenseur.",
+    "nl": "Hoekschop! Loop naar de eerste paal, voor je verdediger."
+   }
+  },
+  {
+   "id": "s_st_2",
+   "theme": "set",
+   "role": "ST",
+   "state": "open",
+   "ball": [
+    3,
+    40
+   ],
+   "target": [
+    18,
+    30
+   ],
+   "decoys": [
+    [
+     20,
+     60
+    ],
+    [
+     70,
+     34
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Touche ! Approche-toi de la ligne et demande le ballon.",
+    "nl": "Inworp! Kom kort naar de lijn en vraag de bal."
+   }
+  },
+  {
+   "id": "s_st_3",
+   "theme": "set",
+   "role": "ST",
+   "state": "close",
+   "ball": [
+    4,
+    136
+   ],
+   "target": [
+    44,
+    100
+   ],
+   "decoys": [
+    [
+     40,
+     132
+    ],
+    [
+     46,
+     50
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Leur corner. Reste au bord de la surface : le ballon repoussé est pour toi.",
+    "nl": "Hun hoekschop. Blijf aan de rand van de zestien: de bal die eruit komt is voor jou."
+   }
+  },
+  {
+   "id": "s_w_1",
+   "theme": "set",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    96,
+    4
+   ],
+   "target": [
+    38,
+    14
+   ],
+   "decoys": [
+    [
+     88,
+     10
+    ],
+    [
+     24,
+     52
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Corner de l’autre côté. Va au deuxième poteau.",
+    "nl": "Hoekschop van de overkant. Loop naar de tweede paal."
+   }
+  },
+  {
+   "id": "s_w_2",
+   "theme": "set",
+   "role": "W",
+   "state": "open",
+   "ball": [
+    3,
+    66
+   ],
+   "target": [
+    12,
+    52
+   ],
+   "decoys": [
+    [
+     14,
+     86
+    ],
+    [
+     60,
+     56
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Touche pour nous. Démarque-toi le long de la ligne, vers l’avant.",
+    "nl": "Inworp voor ons. Loop vrij langs de lijn, vooruit."
+   }
+  },
+  {
+   "id": "s_w_3",
+   "theme": "set",
+   "role": "W",
+   "state": "close",
+   "ball": [
+    3,
+    62
+   ],
+   "target": [
+    12,
+    72
+   ],
+   "decoys": [
+    [
+     11,
+     54
+    ],
+    [
+     50,
+     82
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Touche pour eux. Place-toi entre ton adversaire et notre but.",
+    "nl": "Inworp voor hen. Sta tussen je man en ons doel."
+   },
+   "forced_opponents": [
+    [
+     11,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "s_cb_1",
+   "theme": "set",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    4,
+    4
+   ],
+   "target": [
+    46,
+    62
+   ],
+   "decoys": [
+    [
+     44,
+     14
+    ],
+    [
+     46,
+     118
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Corner pour nous. Toi, tu restes derrière contre leur contre.",
+    "nl": "Hoekschop voor ons. Jij blijft achter voor hun tegenaanval."
+   }
+  },
+  {
+   "id": "s_cb_2",
+   "theme": "set",
+   "role": "CB",
+   "state": "close",
+   "ball": [
+    4,
+    136
+   ],
+   "target": [
+    34,
+    125
+   ],
+   "decoys": [
+    [
+     10,
+     130
+    ],
+    [
+     50,
+     96
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Leur corner. Protège le premier poteau.",
+    "nl": "Hun hoekschop. Bewaak de eerste paal."
+   }
+  },
+  {
+   "id": "s_cb_3",
+   "theme": "set",
+   "role": "CB",
+   "state": "open",
+   "ball": [
+    3,
+    98
+   ],
+   "target": [
+    16,
+    110
+   ],
+   "decoys": [
+    [
+     44,
+     124
+    ],
+    [
+     40,
+     70
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Touche près de notre but. Propose-toi derrière le ballon : une passe en sécurité.",
+    "nl": "Inworp bij ons doel. Bied je aan achter de bal: veilig terugspelen."
+   }
+  },
+  {
+   "id": "s_gk_1",
+   "theme": "set",
+   "role": "GK",
+   "state": "close",
+   "ball": [
+    4,
+    136
+   ],
+   "target": [
+    54,
+    131
+   ],
+   "decoys": [
+    [
+     39,
+     135
+    ],
+    [
+     50,
+     112
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Là, notre but reste ouvert.",
+     "nl": "Daar blijft ons doel open."
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Leur corner. Place-toi au milieu du but, un peu vers le deuxième poteau.",
+    "nl": "Hun hoekschop. Sta in het midden van je doel, iets naar de tweede paal."
+   }
+  },
+  {
+   "id": "s_gk_2",
+   "theme": "set",
+   "role": "GK",
+   "state": "open",
+   "ball": [
+    4,
+    4
+   ],
+   "target": [
+    50,
+    100
+   ],
+   "decoys": [
+    [
+     50,
+     137
+    ],
+    [
+     50,
+     60
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Sur ta ligne, le but paraît grand. Avance !",
+     "nl": "Op je lijn lijkt het doel groot. Kom voor!"
+    },
+    {
+     "fr": "Trop loin de ton but. Le ballon peut passer au-dessus.",
+     "nl": "Te ver uit je doel. De bal kan over jou."
+    }
+   ],
+   "tip": {
+    "fr": "Corner pour nous. Sors jusqu’au bord de ta surface.",
+    "nl": "Hoekschop voor ons. Kom uit tot aan de rand van je zestien."
+   }
+  },
+  {
+   "id": "s_fb_1",
+   "theme": "set",
+   "role": "FB",
+   "state": "open",
+   "ball": [
+    3,
+    88
+   ],
+   "target": [
+    12,
+    76
+   ],
+   "decoys": [
+    [
+     6,
+     90
+    ],
+    [
+     50,
+     100
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Touche pour nous. Démarque-toi devant le lanceur.",
+    "nl": "Inworp voor ons. Loop vrij voor de werper."
+   }
+  },
+  {
+   "id": "s_fb_2",
+   "theme": "set",
+   "role": "FB",
+   "state": "close",
+   "ball": [
+    3,
+    80
+   ],
+   "target": [
+    12,
+    90
+   ],
+   "decoys": [
+    [
+     11,
+     72
+    ],
+    [
+     50,
+     104
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Derrière le ballon, tu ne peux pas aider.",
+     "nl": "Achter de bal kan je niet helpen."
+    },
+    {
+     "fr": "Trop loin. Rapproche-toi.",
+     "nl": "Te ver weg. Kom dichterbij."
+    }
+   ],
+   "tip": {
+    "fr": "Touche pour eux. Place-toi entre ton adversaire et notre but.",
+    "nl": "Inworp voor hen. Sta tussen je man en ons doel."
+   },
+   "forced_opponents": [
+    [
+     11,
+     82
+    ]
+   ]
+  },
+  {
+   "id": "s_cm_1",
+   "theme": "set",
+   "role": "CM",
+   "state": "open",
+   "ball": [
+    4,
+    4
+   ],
+   "target": [
+    46,
+    30
+   ],
+   "decoys": [
+    [
+     10,
+     8
+    ],
+    [
+     50,
+     72
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Trop près du ballon. Fais de la place !",
+     "nl": "Te dicht bij de bal. Maak ruimte!"
+    },
+    {
+     "fr": "Trop en arrière. Monte avec l’équipe !",
+     "nl": "Te ver naar achter. Schuif mee op!"
+    }
+   ],
+   "tip": {
+    "fr": "Corner pour nous. Place-toi au bord de la surface pour le ballon repoussé.",
+    "nl": "Hoekschop voor ons. Sta aan de rand van de zestien voor de tweede bal."
+   }
+  },
+  {
+   "id": "web_cm_set_close_1",
+   "theme": "set",
+   "role": "CM",
+   "state": "close",
+   "ball": [
+    96,
+    136
+   ],
+   "target": [
+    52,
+    112
+   ],
+   "decoys": [
+    [
+     88,
+     130
+    ],
+    [
+     50,
+     64
+    ]
+   ],
+   "decoy_tips": [
+    {
+     "fr": "Pas tous sur le ballon !",
+     "nl": "Niet allemaal naar de bal!"
+    },
+    {
+     "fr": "Trop en avant. Reviens !",
+     "nl": "Te ver naar voor. Kom terug!"
+    }
+   ],
+   "tip": {
+    "fr": "Leur corner. Couvre l’espace devant notre but.",
+    "nl": "Hun hoekschop. Dek de ruimte voor ons doel."
+   }
   }
+ ],
+ "alternatives": {
+  "GK|open|30,112": [
+   [
+    30,
+    126
+   ]
+  ],
+  "GK|open|50,72": [
+   [
+    50,
+    118
+   ]
+  ],
+  "GK|open|16,42": [
+   [
+    50,
+    108
+   ]
+  ],
+  "GK|open|20,116": [
+   [
+    50,
+    124
+   ]
+  ],
+  "GK|open|14,88": [
+   [
+    46,
+    118
+   ]
+  ],
+  "GK|open|50,100": [
+   [
+    36,
+    124
+   ],
+   [
+    64,
+    124
+   ]
+  ],
+  "GK|open|12,100": [
+   [
+    40,
+    124
+   ]
+  ],
+  "GK|open|50,40": [
+   [
+    50,
+    106
+   ]
+  ],
+  "GK|close|50,50": [
+   [
+    50,
+    102
+   ]
+  ],
+  "GK|close|50,76": [
+   [
+    50,
+    104
+   ]
+  ],
+  "CB|open|56,70": [
+   [
+    50,
+    98
+   ]
+  ],
+  "CB|open|14,84": [
+   [
+    46,
+    98
+   ]
+  ],
+  "CB|open|50,34": [
+   [
+    50,
+    88
+   ]
+  ],
+  "CB|open|78,100": [
+   [
+    60,
+    102
+   ]
+  ],
+  "CB|open|30,60": [
+   [
+    50,
+    92
+   ]
+  ],
+  "CB|open|12,48": [
+   [
+    50,
+    88
+   ]
+  ],
+  "CB|close|85,94": [
+   [
+    62,
+    112
+   ]
+  ],
+  "FB|open|50,133": [
+   [
+    16,
+    92
+   ]
+  ],
+  "FB|open|50,112": [
+   [
+    14,
+    76
+   ]
+  ],
+  "FB|open|12,50": [
+   [
+    34,
+    60
+   ]
+  ],
+  "FB|open|85,70": [
+   [
+    20,
+    90
+   ]
+  ],
+  "FB|open|50,84": [
+   [
+    12,
+    78
+   ]
+  ],
+  "FB|open|34,116": [
+   [
+    14,
+    88
+   ]
+  ],
+  "FB|close|60,104": [
+   [
+    46,
+    112
+   ]
+  ],
+  "CM|open|40,112": [
+   [
+    22,
+    92
+   ]
+  ],
+  "CM|open|12,70": [
+   [
+    30,
+    62
+   ],
+   [
+    28,
+    90
+   ]
+  ],
+  "CM|open|50,42": [
+   [
+    50,
+    58
+   ]
+  ],
+  "CM|open|56,86": [
+   [
+    78,
+    64
+   ]
+  ],
+  "CM|open|85,78": [
+   [
+    68,
+    64
+   ]
+  ],
+  "W|open|46,110": [
+   [
+    12,
+    90
+   ]
+  ],
+  "W|open|50,75": [
+   [
+    10,
+    60
+   ]
+  ],
+  "W|open|85,50": [
+   [
+    40,
+    40
+   ],
+   [
+    12,
+    34
+   ]
+  ],
+  "W|open|10,92": [
+   [
+    40,
+    70
+   ],
+   [
+    10,
+    62
+   ]
+  ],
+  "W|open|14,112": [
+   [
+    24,
+    90
+   ]
+  ],
+  "W|open|50,40": [
+   [
+    14,
+    40
+   ]
+  ],
+  "W|open|86,64": [
+   [
+    30,
+    60
+   ]
+  ],
+  "W|open|50,42": [
+   [
+    24,
+    52
+   ]
+  ],
+  "ST|open|50,112": [
+   [
+    34,
+    54
+   ],
+   [
+    66,
+    54
+   ],
+   [
+    50,
+    38
+   ]
+  ],
+  "ST|open|12,60": [
+   [
+    30,
+    24
+   ],
+   [
+    60,
+    26
+   ]
+  ],
+  "ST|open|88,46": [
+   [
+    40,
+    24
+   ],
+   [
+    56,
+    44
+   ]
+  ],
+  "ST|open|50,133": [
+   [
+    50,
+    46
+   ],
+   [
+    34,
+    62
+   ],
+   [
+    66,
+    62
+   ]
+  ],
+  "ST|open|22,38": [
+   [
+    60,
+    24
+   ]
+  ],
+  "ST|open|14,72": [
+   [
+    28,
+    40
+   ]
+  ],
+  "ST|open|10,30": [
+   [
+    60,
+    22
+   ],
+   [
+    36,
+    36
+   ]
+  ]
+ }
 }

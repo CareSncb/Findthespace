@@ -148,8 +148,6 @@ func _run_smoke() -> void:
 						if top_row == null or top_row.get_child_count() != 3 or top_row.get_node_or_null("QuitMatch") == null or quick_controls == null or quick_controls.get_child_count() != 3 or match_header.get_child_count() != 2 or not (match_header.get_child(1) is Label):
 							failures.append("L’en-tête du match direct ne réserve pas de rangée lisible à ses commandes audio et au prénom.")
 						var player: Node3D = screen._pitch.get("player")
-						screen._animate_phase_action("good", "open", {"target": [42.0, 38.0]}, false, player)
-						screen._animate_phase_action("good", "open", {"target": [50.0, 32.0]}, true, player)
 						if screen._animate_team_reactions(true, player) < 2 or screen._animate_team_reactions(false, player) < 2:
 							failures.append("Un but ne déclenche pas les célébrations et réactions des deux équipes.")
 						live_actions_checked = true

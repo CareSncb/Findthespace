@@ -49,7 +49,9 @@ func test_right_side_players_get_mirrored_moments() -> void:
 	var right := ScenarioData.tactical_scenarios_for(5, "rw")
 	assert_eq(left.size(), right.size(), "same moments on both wings")
 	for index in range(left.size()):
-		assert_near(float(right[index]["target"][0]), 100.0 - float(left[index]["target"][0]), 0.001, "right winger target mirrored")
+		# Mirrored, give or take the web game's small jitter (up to 6 on each side).
+		assert_near(float(right[index]["target"][0]), 100.0 - float(left[index]["target"][0]), 12.0, "right winger target mirrored")
+		assert_true(bool(right[index]["mirrored"]) and not bool(left[index]["mirrored"]), "only the right winger sees it mirrored")
 		assert_eq(right[index]["id"], left[index]["id"], "same id: mistakes are counted together")
 
 func test_forced_opponent_and_mate_take_the_nearest_player() -> void:

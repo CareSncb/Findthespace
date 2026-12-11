@@ -1,7 +1,13 @@
 extends RefCounted
 class_name TacticalRules
 
-const WORLD_SCALE: float = 0.52
+## Field (100 x 140) to world: the goal lines y = 0 and y = 140 sit on the
+## stadium's goal lines (MangaStadium.LAYOUT_MATCH half_length 43) and
+## x = 0..100 spans its touchlines (half_width 29.5), so the web game's
+## spots near a goal are near the 3D goal too.
+const SCALE_X: float = 0.59
+const SCALE_Z: float = 86.0 / 140.0
+const CENTRE_Y: float = 70.0
 const FIELD_WIDTH: float = 60.0
 const FIELD_LENGTH: float = 88.0
 
@@ -73,6 +79,10 @@ static func set_scenario_players(pitch: Dictionary, session: SessionData, scenar
 	var scenario_team_size := int(scenario.get("team_size", session.team_size))
 	var positions: Array = ScenarioData.positions_for(scenario_team_size)
 	var arranged := arrange_players(positions, scenario, String(scenario.get("position_id", session.position_id)))
+	if scenario.has("web"):
+		# Composed like the web game (ScenarioData.prepared): use it as it is.
+		var web: Dictionary = scenario["web"]
+		arranged = {"us": web["us"], "them": web["them"], "carrier": web["carrier"], "carrier_team": "us" if web["is_open"] else "them"}
 	var us: Array = arranged["us"]
 	var them: Array = arranged["them"]
 	for index in range(positions.size()):
@@ -234,7 +244,11 @@ static func create_ball(parent: Node3D, location: Vector3) -> Node3D:
 
 ## Convert a 100-by-140 tactical coordinate into the shared pitch's world space.
 static func field_to_world(point: Vector2, height: float = 0.18) -> Vector3:
-	return Vector3((point.x - 50.0) * WORLD_SCALE, height, (point.y - 67.0) * WORLD_SCALE)
+	return Vector3((point.x - 50.0) * SCALE_X, height, (point.y - CENTRE_Y) * SCALE_Z)
+
+## The field coordinate of a world position (inverse of field_to_world).
+static func world_to_field(world: Vector3) -> Vector2:
+	return Vector2(world.x / SCALE_X + 50.0, world.z / SCALE_Z + CENTRE_Y)
 
 ## Convert a screen touch into a tactical coordinate when it lands on the pitch.
 static func touch_to_field(screen_point: Vector2, screen_size: Vector2, pitch: Dictionary) -> Dictionary:
@@ -251,13 +265,19 @@ static func touch_to_field(screen_point: Vector2, screen_size: Vector2, pitch: D
 	if distance < 0.0:
 		return {"valid": false}
 	var world_point := origin + direction * distance
-	var field_point := Vector2(world_point.x / WORLD_SCALE + 50.0, world_point.z / WORLD_SCALE + 67.0)
+	var field_point := world_to_field(world_point)
 	if field_point.x < 0.0 or field_point.x > 100.0 or field_point.y < 0.0 or field_point.y > 140.0:
 		return {"valid": false}
 	return {"valid": true, "point": field_point}
 
 ## Classify a touch by its distance from the intended and acceptable positions.
+## A composed moment (ScenarioData.prepared) is judged by WebRules.judge,
+## which also returns the advice for that exact place ("tip": {fr, nl}).
 static func evaluate_position(point: Vector2, scenario: Dictionary, team_size: int) -> Dictionary:
+	if scenario.has("web"):
+		var judged := WebRules.judge(scenario["web"], {"kind": "tap", "point": point})
+		var best: Vector2 = judged["best"]
+		return {"result": judged["res"], "target": best, "distance": point.distance_to(best), "tip": judged["tip"]}
 	var targets: Array[Vector2] = [_scenario_point(scenario, "target")]
 	for alternative: Variant in scenario.get("alternatives", []):
 		if alternative is Array and alternative.size() >= 2:
@@ -311,9 +331,15 @@ static func create_tactical_rounds(team_size: int, position_id: String) -> Array
 ## Return shuffled answer rings: the ideal space and two plausible alternatives.
 static func ring_options(scenario: Dictionary) -> Array[Dictionary]:
 	var options: Array[Dictionary] = [{"point": _scenario_point(scenario, "target"), "correct": true}]
-	for decoy: Variant in scenario.get("decoys", []):
+	var decoys: Array = scenario.get("decoys", [])
+	var tips: Array = scenario.get("decoy_tips", [])
+	for index in range(decoys.size()):
+		var decoy: Variant = decoys[index]
 		if decoy is Array and decoy.size() >= 2:
-			options.append({"point": Vector2(float(decoy[0]), float(decoy[1])), "correct": false})
+			var option := {"point": Vector2(float(decoy[0]), float(decoy[1])), "correct": false}
+			if index < tips.size() and tips[index] is Dictionary and not (tips[index] as Dictionary).is_empty():
+				option["tip"] = tips[index]
+			options.append(option)
 	options.shuffle()
 	return options
 
@@ -334,7 +360,12 @@ static func draw_markers(canvas: CanvasItem, pitch: Dictionary, screen_size: Vec
 	var scale_to_screen := Vector2(screen_size.x / float(viewport.size.x), screen_size.y / float(viewport.size.y))
 	var target := _scenario_point(scenario, "target")
 	if hint_visible and not show_target:
-		_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#ffdb58"), 5.0)
+		# The live match's yellow zone is only roughly around the spot (web view.hint).
+		var hint: Variant = scenario.get("hint")
+		if hint is Array and (hint as Array).size() >= 3:
+			_draw_field_ring(canvas, camera, scale_to_screen, Vector2(float(hint[0]), float(hint[1])), float(hint[2]), Color("#ffdb58"), 5.0)
+		else:
+			_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#ffdb58"), 5.0)
 	if show_target:
 		_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#72ec91"), 5.0)
 	for index in range(options.size()):
@@ -589,5 +620,8 @@ static func _scenario_point(scenario: Dictionary, key: String) -> Vector2:
 	return Vector2(50.0, 70.0)
 
 static func match_radius(radius_key: String, team_size: int) -> float:
+	if ScenarioData.web_tuning().has("good_radius_5"):
+		var web := WebRules.radius(team_size)
+		return web.x if radius_key == "good_radius" else web.y
 	var radii: Dictionary = ScenarioData.MATCH_SETTINGS.get(radius_key, {})
 	return float(radii.get(team_size, radii.get(5, 15.0)))
