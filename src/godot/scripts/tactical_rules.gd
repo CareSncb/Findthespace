@@ -1,7 +1,13 @@
 extends RefCounted
 class_name TacticalRules
 
-const WORLD_SCALE: float = 0.52
+## Field (100 x 140) to world: the goal lines y = 0 and y = 140 sit on the
+## stadium's goal lines (MangaStadium.LAYOUT_MATCH half_length 43) and
+## x = 0..100 spans its touchlines (half_width 29.5), so the web game's
+## spots near a goal are near the 3D goal too.
+const SCALE_X: float = 0.59
+const SCALE_Z: float = 86.0 / 140.0
+const CENTRE_Y: float = 70.0
 const FIELD_WIDTH: float = 60.0
 const FIELD_LENGTH: float = 88.0
 
@@ -73,6 +79,10 @@ static func set_scenario_players(pitch: Dictionary, session: SessionData, scenar
 	var scenario_team_size := int(scenario.get("team_size", session.team_size))
 	var positions: Array = ScenarioData.positions_for(scenario_team_size)
 	var arranged := arrange_players(positions, scenario, String(scenario.get("position_id", session.position_id)))
+	if scenario.has("web"):
+		# Composed like the web game (ScenarioData.prepared): use it as it is.
+		var web: Dictionary = scenario["web"]
+		arranged = {"us": web["us"], "them": web["them"], "carrier": web["carrier"], "carrier_team": "us" if web["is_open"] else "them"}
 	var us: Array = arranged["us"]
 	var them: Array = arranged["them"]
 	for index in range(positions.size()):
@@ -80,6 +90,10 @@ static func set_scenario_players(pitch: Dictionary, session: SessionData, scenar
 			(team_players[index] as Node3D).position = field_to_world(us[index], 0.0)
 		if index < opponents.size() and is_instance_valid(opponents[index]):
 			(opponents[index] as Node3D).position = field_to_world(them[index], 0.0)
+	# pitch["carrier"]: the player with the ball at their feet (null if none).
+	var carrier_index := int(arranged.get("carrier", -1))
+	var carrier_team: Array = team_players if String(arranged.get("carrier_team", "us")) == "us" else opponents
+	pitch["carrier"] = carrier_team[carrier_index] if carrier_index >= 0 and carrier_index < carrier_team.size() and is_instance_valid(carrier_team[carrier_index]) else null
 
 ## Where every player stands for `scenario` (field coordinates), as
 ## {"us": Array[Vector2], "them": Array[Vector2]} in the order of `positions`.
@@ -129,6 +143,26 @@ static func arrange_players(positions: Array, scenario: Dictionary, me_id: Strin
 				spot.x = clampf(target.x + (clearance if spot.x >= target.x else -clearance), 6.0, 94.0)
 			us[presser] = spot
 			fixed_us[presser] = true
+	# The ball is never alone: a player of the team that has it stands on it.
+	var ours := String(scenario.get("state", "")) == "open"
+	var ball_point := _scenario_point(scenario, "ball")
+	var carrier := _ball_carrier(us if ours else them, ball_point, keeper, me if ours else -1, fixed_us if ours else fixed_them, ours)
+	if carrier >= 0:
+		var settings_carrier := ScenarioData.MATCH_SETTINGS
+		var carrier_points: Array[Vector2] = us if ours else them
+		var fixed_carrier: Dictionary = fixed_us if ours else fixed_them
+		if not fixed_carrier.has(carrier):
+			# Behind the ball as seen from the goal it attacks (us: towards y = 0).
+			var behind := float(settings_carrier.get("carrier_behind", 1.5))
+			carrier_points[carrier] = ball_point + Vector2(0.0, behind if ours else -behind)
+		fixed_carrier[carrier] = true
+		# The child never starts inside the carrier: step aside to a body's width.
+		if me >= 0 and not (ours and carrier == me):
+			var gap := float(settings_carrier.get("min_player_gap", 4.0))
+			var away := us[me] - carrier_points[carrier]
+			if away.length() < gap:
+				var direction := away.normalized() if away.length() > 0.001 else Vector2.RIGHT
+				us[me] = carrier_points[carrier] + direction * gap
 	# Bodies never overlap: everyone except the child and the players the
 	# situation places on purpose steps aside to keep a minimum gap.
 	var everyone: Array[Vector2] = []
@@ -142,7 +176,21 @@ static func arrange_players(positions: Array, scenario: Dictionary, me_id: Strin
 	for index: int in fixed_them:
 		fixed.append(us.size() + index)
 	var apart := BallPath.separate(everyone, fixed, float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0)))
-	return {"us": apart.slice(0, us.size()), "them": apart.slice(us.size())}
+	return {"us": apart.slice(0, us.size()), "them": apart.slice(us.size()),
+		"carrier": carrier, "carrier_team": "us" if ours else "them"}
+
+## Index of the player who carries the ball at `ball` in `points` (one team),
+## or -1. A player the situation placed on purpose (`fixed`) within
+## carrier_reach of the ball carries it; otherwise the nearest free player,
+## never the child (`me`) and the keeper only near its own goal.
+static func _ball_carrier(points: Array[Vector2], ball: Vector2, keeper: int, me: int, fixed: Dictionary, ours: bool) -> int:
+	var reach := float(ScenarioData.MATCH_SETTINGS.get("carrier_reach", 3.0))
+	for index: int in fixed:
+		if index != me and points[index].distance_to(ball) <= reach:
+			return index
+	var near_own_goal := ball.y >= 118.0 if ours else ball.y <= 22.0
+	return _nearest(points, ball, func(index: int) -> bool:
+		return index == me or fixed.has(index) or (index == keeper and not near_own_goal))
 
 static func _points(raw: Variant) -> Array[Vector2]:
 	var result: Array[Vector2] = []
@@ -196,7 +244,11 @@ static func create_ball(parent: Node3D, location: Vector3) -> Node3D:
 
 ## Convert a 100-by-140 tactical coordinate into the shared pitch's world space.
 static func field_to_world(point: Vector2, height: float = 0.18) -> Vector3:
-	return Vector3((point.x - 50.0) * WORLD_SCALE, height, (point.y - 67.0) * WORLD_SCALE)
+	return Vector3((point.x - 50.0) * SCALE_X, height, (point.y - CENTRE_Y) * SCALE_Z)
+
+## The field coordinate of a world position (inverse of field_to_world).
+static func world_to_field(world: Vector3) -> Vector2:
+	return Vector2(world.x / SCALE_X + 50.0, world.z / SCALE_Z + CENTRE_Y)
 
 ## Convert a screen touch into a tactical coordinate when it lands on the pitch.
 static func touch_to_field(screen_point: Vector2, screen_size: Vector2, pitch: Dictionary) -> Dictionary:
@@ -213,13 +265,19 @@ static func touch_to_field(screen_point: Vector2, screen_size: Vector2, pitch: D
 	if distance < 0.0:
 		return {"valid": false}
 	var world_point := origin + direction * distance
-	var field_point := Vector2(world_point.x / WORLD_SCALE + 50.0, world_point.z / WORLD_SCALE + 67.0)
+	var field_point := world_to_field(world_point)
 	if field_point.x < 0.0 or field_point.x > 100.0 or field_point.y < 0.0 or field_point.y > 140.0:
 		return {"valid": false}
 	return {"valid": true, "point": field_point}
 
 ## Classify a touch by its distance from the intended and acceptable positions.
+## A composed moment (ScenarioData.prepared) is judged by WebRules.judge,
+## which also returns the advice for that exact place ("tip": {fr, nl}).
 static func evaluate_position(point: Vector2, scenario: Dictionary, team_size: int) -> Dictionary:
+	if scenario.has("web"):
+		var judged := WebRules.judge(scenario["web"], {"kind": "tap", "point": point})
+		var best: Vector2 = judged["best"]
+		return {"result": judged["res"], "target": best, "distance": point.distance_to(best), "tip": judged["tip"]}
 	var targets: Array[Vector2] = [_scenario_point(scenario, "target")]
 	for alternative: Variant in scenario.get("alternatives", []):
 		if alternative is Array and alternative.size() >= 2:
@@ -273,9 +331,15 @@ static func create_tactical_rounds(team_size: int, position_id: String) -> Array
 ## Return shuffled answer rings: the ideal space and two plausible alternatives.
 static func ring_options(scenario: Dictionary) -> Array[Dictionary]:
 	var options: Array[Dictionary] = [{"point": _scenario_point(scenario, "target"), "correct": true}]
-	for decoy: Variant in scenario.get("decoys", []):
+	var decoys: Array = scenario.get("decoys", [])
+	var tips: Array = scenario.get("decoy_tips", [])
+	for index in range(decoys.size()):
+		var decoy: Variant = decoys[index]
 		if decoy is Array and decoy.size() >= 2:
-			options.append({"point": Vector2(float(decoy[0]), float(decoy[1])), "correct": false})
+			var option := {"point": Vector2(float(decoy[0]), float(decoy[1])), "correct": false}
+			if index < tips.size() and tips[index] is Dictionary and not (tips[index] as Dictionary).is_empty():
+				option["tip"] = tips[index]
+			options.append(option)
 	options.shuffle()
 	return options
 
@@ -296,7 +360,12 @@ static func draw_markers(canvas: CanvasItem, pitch: Dictionary, screen_size: Vec
 	var scale_to_screen := Vector2(screen_size.x / float(viewport.size.x), screen_size.y / float(viewport.size.y))
 	var target := _scenario_point(scenario, "target")
 	if hint_visible and not show_target:
-		_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#ffdb58"), 5.0)
+		# The live match's yellow zone is only roughly around the spot (web view.hint).
+		var hint: Variant = scenario.get("hint")
+		if hint is Array and (hint as Array).size() >= 3:
+			_draw_field_ring(canvas, camera, scale_to_screen, Vector2(float(hint[0]), float(hint[1])), float(hint[2]), Color("#ffdb58"), 5.0)
+		else:
+			_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#ffdb58"), 5.0)
 	if show_target:
 		_draw_field_ring(canvas, camera, scale_to_screen, target, float(match_radius("good_radius", team_size)), Color("#72ec91"), 5.0)
 	for index in range(options.size()):
@@ -551,5 +620,8 @@ static func _scenario_point(scenario: Dictionary, key: String) -> Vector2:
 	return Vector2(50.0, 70.0)
 
 static func match_radius(radius_key: String, team_size: int) -> float:
+	if ScenarioData.web_tuning().has("good_radius_5"):
+		var web := WebRules.radius(team_size)
+		return web.x if radius_key == "good_radius" else web.y
 	var radii: Dictionary = ScenarioData.MATCH_SETTINGS.get(radius_key, {})
 	return float(radii.get(team_size, radii.get(5, 15.0)))

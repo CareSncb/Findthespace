@@ -89,7 +89,7 @@ func _run() -> void:
 	var spot := Vector2(float(target[0]), float(target[1]))
 	var player: Node3D = screen.get("_pitch").get("player")
 	# Same mapping as TacticalRules.field_to_world (not referenced: -s runs have no autoloads).
-	player.position = Vector3((spot.x - 50.0) * 0.52, 0.0, (spot.y - 67.0) * 0.52)
+	player.position = TacticalRules.field_to_world(spot, 0.0)
 	screen.set("_move_target", spot)
 	screen.set("_remaining", 0.01)
 	var marks := [0.15, 0.6, 1.1, 1.7, 2.6, 4.0, 6.0] if wanted_state != "goal" else [0.2, 0.5, 0.9, 1.3, 1.8, 2.3, 3.0]

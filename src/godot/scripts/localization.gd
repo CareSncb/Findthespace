@@ -65,6 +65,17 @@ const TEXT: Dictionary = {
 	"live_score": {"fr": "TOI %d  ·  %s %d", "nl": "JIJ %d  ·  %s %d"},
 	"live_result_score": {"fr": "Score : %d – %d", "nl": "Score: %d – %d"},
 	"live_good": {"fr": "Bien placé !", "nl": "Goed opgesteld!"},
+	"live_get_free": {"fr": "ON a le ballon ! Démarque-toi !", "nl": "WIJ hebben de bal! Loop vrij!"},
+	"live_close_down": {"fr": "ILS ont le ballon ! Ferme !", "nl": "ZIJ hebben de bal! Sluit af!"},
+	"live_hint_zone": {"fr": "Regarde la zone jaune !", "nl": "Kijk in de gele zone!"},
+	"live_also_good": {"fr": "Aussi bon !", "nl": "Ook goed!"},
+	"live_quick_switch": {"fr": "Bien réagi !", "nl": "Snel omgeschakeld!"},
+	"live_goal_by": {"fr": "But de %s !", "nl": "Goal van %s!"},
+	"live_assist_by": {"fr": "Passe décisive de %s !", "nl": "Assist van %s!"},
+	"live_lost_close": {"fr": "Ballon perdu ! Vite, FERME !", "nl": "Bal kwijt! Snel DICHT!"},
+	"live_saved_open": {"fr": "Sauvé ! Maintenant OUVRE.", "nl": "Gered! Nu OPEN."},
+	"live_goal_without_you": {"fr": "But ! Mais sans toi : démarque-toi aussi.", "nl": "Goal! Maar zonder jou: loop mee vrij."},
+	"live_goal_banner": {"fr": "BUT !", "nl": "GOAL!"},
 	"spirit": {"fr": "ESPRIT", "nl": "SPIRIT"},
 	"new_trophy": {"fr": "🏆 Nouveau trophée : %s !", "nl": "🏆 Nieuwe trofee: %s!"},
 	"trophy_cabinet": {"fr": "Armoire à trophées · %d / %d", "nl": "Trofeeënkast · %d / %d"},
@@ -149,7 +160,18 @@ const TEXT: Dictionary = {
 	"keep_practicing": {"fr": "Continue à t’entraîner : tu vas trouver l’espace !", "nl": "Blijf oefenen: jij vindt de ruimte!"},
 	"play_again": {"fr": "REJOUER", "nl": "OPNIEUW SPELEN"},
 	"change_player": {"fr": "CHANGER DE JOUEUR", "nl": "ANDERE SPELER"},
-	"situation_count": {"fr": "Situation %d sur %d", "nl": "Situatie %d van %d"}
+	"situation_count": {"fr": "Situation %d sur %d", "nl": "Situatie %d van %d"},
+	"quit_match": {"fr": "Quitter le match", "nl": "Wedstrijd verlaten"},
+	"quit_match_title": {"fr": "Quitter le match ?", "nl": "Wedstrijd verlaten?"},
+	"quit_match_note": {"fr": "Ce match ne sera pas compté.", "nl": "Deze wedstrijd telt dan niet mee."},
+	"quit_continue": {"fr": "CONTINUER", "nl": "VERDER SPELEN"},
+	"quit_leave": {"fr": "QUITTER", "nl": "VERLATEN"},
+	"hub_play": {"fr": "Jouer", "nl": "Spelen"},
+	"hub_sound": {"fr": "Son", "nl": "Geluid"},
+	"hub_progress": {"fr": "PROGRÈS", "nl": "VOORTGANG"},
+	"hub_parents": {"fr": "PARENTS", "nl": "OUDERS"},
+	"hub_change": {"fr": "CHANGER", "nl": "WISSELEN"},
+	"team_format": {"fr": "%d contre %d", "nl": "%d tegen %d"}
 }
 
 ## Return the translated text for a key, falling back to French if needed.

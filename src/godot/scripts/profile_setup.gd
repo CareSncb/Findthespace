@@ -18,12 +18,12 @@ var _name_edit: LineEdit
 var _language_label: Label
 var _format_label: Label
 var _position_label: Label
-var _position_picker: OptionButton
+var _position_picker: PositionPitch
 var _skin_picker: OptionButton
 var _hair_picker: OptionButton
 var _kit_picker: OptionButton
 var _error_label: Label
-var _format_picker: OptionButton
+var _format_picker: ChoiceChips
 var _fr_button: Button
 var _nl_button: Button
 var _title_label: Label
@@ -124,22 +124,18 @@ func _build_screen() -> void:
 	_format_label = Label.new()
 	_format_label.text = Localization.text("format_label", _session.language)
 	content.add_child(_format_label)
-	_format_picker = OptionButton.new()
-	_format_picker.custom_minimum_size.y = 56
-	_format_picker.add_theme_font_size_override("font_size", 21)
-	_format_picker.add_item("5 contre 5" if _session.language == "fr" else "5 tegen 5", 5)
-	_format_picker.add_item("8 contre 8" if _session.language == "fr" else "8 tegen 8", 8)
-	_format_picker.add_item("11 contre 11" if _session.language == "fr" else "11 tegen 11", 11)
-	_format_picker.select(_format_index(_session.team_size))
-	_format_picker.item_selected.connect(_on_format_selected)
+	_format_picker = ChoiceChips.new()
+	_format_picker.name = "FormatChips"
+	_format_picker.setup(_format_options(), str(_session.team_size), 3, 17, 50.0)
+	_format_picker.chosen.connect(_on_format_selected)
 	content.add_child(_format_picker)
 
 	_position_label = Label.new()
 	_position_label.text = Localization.text("position_label", _session.language)
 	content.add_child(_position_label)
-	_position_picker = OptionButton.new()
-	_position_picker.custom_minimum_size.y = 56
-	_position_picker.add_theme_font_size_override("font_size", 21)
+	_position_picker = PositionPitch.new()
+	_position_picker.name = "PositionPitch"
+	_position_picker.chosen.connect(func(id: String) -> void: _session.position_id = id)
 	content.add_child(_position_picker)
 	_update_positions()
 	_add_appearance_controls(content)
@@ -253,30 +249,17 @@ func _button_style(color: Color) -> StyleBoxFlat:
 	style.content_margin_bottom = 8
 	return style
 
-func _format_index(team_size: int) -> int:
-	match team_size:
-		8:
-			return 1
-		11:
-			return 2
-		_:
-			return 0
+func _format_options() -> Array:
+	var options: Array = []
+	for team_size: int in [5, 8, 11]:
+		options.append([str(team_size), Localization.text("team_format", _session.language) % [team_size, team_size]])
+	return options
 
 func _update_positions() -> void:
 	if _position_picker == null:
 		return
-	var selected_id := _session.position_id
-	_position_picker.clear()
-	var entries := ScenarioData.positions_for(_session.team_size)
-	for index in range(entries.size()):
-		var entry: Dictionary = entries[index]
-		_position_picker.add_item(String(entry.get(_session.language, entry.get("fr", ""))))
-		_position_picker.set_item_metadata(index, String(entry.get("id", "")))
-		if String(entry.get("id", "")) == selected_id:
-			_position_picker.select(index)
-	if _position_picker.selected < 0:
-		_position_picker.select(0)
-	_session.position_id = String(_position_picker.get_item_metadata(_position_picker.selected))
+	_position_picker.setup(_session.team_size, _session.position_id, _session.language)
+	_session.position_id = _position_picker.selected_id
 
 func _change_language(language_code: String) -> void:
 	_session.language = language_code
@@ -287,9 +270,9 @@ func _change_language(language_code: String) -> void:
 	_language_label.text = Localization.text("language_label", _session.language)
 	_format_label.text = Localization.text("format_label", _session.language)
 	_position_label.text = Localization.text("position_label", _session.language)
-	_format_picker.set_item_text(0, "5 contre 5" if language_code == "fr" else "5 tegen 5")
-	_format_picker.set_item_text(1, "8 contre 8" if language_code == "fr" else "8 tegen 8")
-	_format_picker.set_item_text(2, "11 contre 11" if language_code == "fr" else "11 tegen 11")
+	var options := _format_options()
+	for index in range(options.size()):
+		(_format_picker.get_child(index) as Button).text = String(options[index][1])
 	_start_button.text = Localization.text("start_match", _session.language)
 	_error_label.text = ""
 	_fr_button.add_theme_stylebox_override("normal", _button_style(Color("#b94b34") if language_code == "fr" else Color("#17334b")))
@@ -297,8 +280,9 @@ func _change_language(language_code: String) -> void:
 	_update_positions()
 	_refresh_appearance_text()
 
-func _on_format_selected(index: int) -> void:
-	_session.team_size = int(_format_picker.get_item_id(index))
+func _on_format_selected(id: String) -> void:
+	_session.position_id = ScenarioData.remap_position(_session.position_id, _session.team_size, int(id))
+	_session.team_size = int(id)
 	_update_positions()
 
 func _on_start_pressed() -> void:
@@ -312,5 +296,5 @@ func _on_start_pressed() -> void:
 		_error_label.text = Localization.text("name_already_exists", _session.language)
 		_name_edit.grab_focus()
 		return
-	_session.position_id = String(_position_picker.get_item_metadata(_position_picker.selected))
+	_session.position_id = _position_picker.selected_id
 	profile_ready.emit()
