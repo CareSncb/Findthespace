@@ -9,6 +9,7 @@ var _round_index := 0
 var _correct := 0
 var _errors := 0
 var _scenario_events: Array[Dictionary] = []
+var _decision_started_ms := 0
 var _seconds := 0.0
 var _answered := false
 var _pitch: Dictionary = {}
@@ -17,6 +18,11 @@ var _timer: ProgressBar
 var _feedback: Label
 var _continue: Button
 var _markers: Control
+var _coach_series: Dictionary = {}
+
+func configure_coach_series(session_data: SessionData, series: Dictionary) -> void:
+	_session = session_data
+	_coach_series = series.duplicate(true)
 
 func configure(session_data: SessionData) -> void:
 	_session = session_data
@@ -24,16 +30,13 @@ func configure(session_data: SessionData) -> void:
 func _ready() -> void:
 	if _session == null:
 		return
-	var container := SubViewportContainer.new()
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.stretch = true
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(container)
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(900, 600)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	container.add_child(viewport)
-	_pitch = TacticalRules.build_pitch(viewport, _session, {})
+	var viewport := MangaPitch.create_view(self)
+	var opening_scenario: Dictionary = {}
+	if not _coach_series.is_empty():
+		var opening_rounds := CoachSeriesData.to_scenarios(_coach_series)
+		if not opening_rounds.is_empty():
+			opening_scenario = opening_rounds[0]
+	_pitch = TacticalRules.build_pitch(viewport, _session, opening_scenario)
 	var shade := ColorRect.new()
 	shade.color = Color(0.02, 0.06, 0.10, 0.16)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,7 +47,7 @@ func _ready() -> void:
 	_markers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_markers)
 	_build_ui()
-	_rounds = TacticalRules.create_tactical_rounds(_session.team_size, _session.position_id)
+	_rounds = CoachSeriesData.to_scenarios(_coach_series) if not _coach_series.is_empty() else TacticalRules.create_tactical_rounds(_session.team_size, _session.position_id)
 	_show_round()
 	set_process(true)
 
@@ -58,17 +61,13 @@ func _build_ui() -> void:
 	_hud.add_theme_constant_override("separation", 10)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	safe.add_child(_hud)
-	var head := HBoxContainer.new()
-	_hud.add_child(head)
-	var title := Label.new()
-	title.text = Localization.text("mode_true_match", _session.language)
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color("#ffd66b"))
-	head.add_child(title)
-	var player := Label.new()
-	player.text = _session.player_name
-	head.add_child(player)
+	var position: Dictionary = ScenarioData.position_for(_session.team_size, _session.position_id)
+	var position_name := String(position.get(_session.language, position.get("fr", "")))
+	var match_title := String(_coach_series.get("title", "")) if not _coach_series.is_empty() else Localization.text("mode_true_match", _session.language)
+	_hud.add_child(MatchAudio.create_match_header(
+		match_title,
+		"%s  ·  %s  ·  %d" % [_session.player_name, position_name, _session.team_size]
+	))
 	var count := Label.new()
 	count.name = "RoundCount"
 	_hud.add_child(count)
@@ -123,11 +122,13 @@ func _show_round() -> void:
 		return
 	_answered = false
 	var scenario: Dictionary = _rounds[_round_index]
+	TacticalRules.set_scenario_players(_pitch, _session, scenario)
 	TacticalRules.set_scenario_ball(_pitch, scenario)
 	_pitch["scenario"] = scenario
 	_pitch["hint_visible"] = false
 	_pitch["show_target"] = false
 	_seconds = TacticalRules.time_for_level(3, _round_index, _rounds.size())
+	_decision_started_ms = Time.get_ticks_msec()
 	_timer.max_value = _seconds
 	_timer.value = _seconds
 	_hud.get_node("RoundCount").text = Localization.text("situation_count", _session.language) % [_round_index + 1, _rounds.size()]
@@ -143,17 +144,19 @@ func _submit(screen_point: Vector2, touched: bool) -> void:
 	if touched:
 		var field_position := TacticalRules.touch_to_field(screen_point, size, _pitch)
 		if bool(field_position.get("valid", false)):
-			evaluation = TacticalRules.evaluate_position(field_position["point"], _rounds[_round_index], _session.team_size)
+			evaluation = TacticalRules.evaluate_position(field_position["point"], _rounds[_round_index], _active_team_size())
 	var result := String(evaluation.get("result", "wrong"))
 	var scenario: Dictionary = _rounds[_round_index]
 	var tip := String(scenario.get("tip", {}).get(_session.language, ""))
-	_scenario_events.append({"id": String(scenario.get("id", "")), "correct": result == "good"})
+	_scenario_events.append({"id": String(scenario.get("id", "")), "state": String(scenario.get("state", "")), "correct": result == "good", "response_ms": maxi(0, Time.get_ticks_msec() - _decision_started_ms) if touched else -1})
 	if result == "good":
+		MatchAudio.play_correct()
 		_correct += 1
 		_errors = 0
 		_feedback.text = Localization.text("correct", _session.language) + "\n" + tip
 		_feedback.add_theme_color_override("font_color", Color("#9bf0b1"))
 	else:
+		MatchAudio.play_miss()
 		_errors += 1
 		_pitch["show_target"] = true
 		_pitch["hint_visible"] = true
@@ -162,6 +165,7 @@ func _submit(screen_point: Vector2, touched: bool) -> void:
 		if _errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"]):
 			_feedback.text += "\n" + Localization.text("move_toward_space", _session.language)
 		_feedback.add_theme_color_override("font_color", Color("#ffd66b"))
+	MatchAudio.speak(_feedback.text, _session.language)
 	_markers.queue_redraw()
 	_continue.visible = true
 
@@ -171,7 +175,13 @@ func _advance() -> void:
 
 func _finish() -> void:
 	var accuracy := float(_correct) / maxf(float(_rounds.size()), 1.0)
-	match_finished.emit({"correct": _correct, "total": _rounds.size(), "accuracy": accuracy, "stars": 3 if accuracy >= float(ScenarioData.MATCH_SETTINGS["three_star_accuracy"]) else 0, "scenario_events": _scenario_events})
+	var report := {"correct": _correct, "total": _rounds.size(), "accuracy": accuracy, "stars": ScenarioData.stars_for_accuracy(accuracy), "scenario_events": _scenario_events}
+	if not _coach_series.is_empty():
+		report["coach_series_id"] = String(_coach_series.get("id", ""))
+	match_finished.emit(report)
+
+func _active_team_size() -> int:
+	return int(_coach_series.get("team_size", _session.team_size)) if not _coach_series.is_empty() else _session.team_size
 
 class _MarkerOverlay extends Control:
 	func _draw() -> void:

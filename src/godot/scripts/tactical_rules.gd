@@ -6,7 +6,13 @@ const FIELD_WIDTH: float = 60.0
 const FIELD_LENGTH: float = 88.0
 
 ## Build the shared 3D pitch and return the nodes needed for framing and touch input.
+## The match uses the manga stadium and players (MangaPitch); the low-poly
+## pitch below stays available as build_primitive_pitch for tooling.
 static func build_pitch(viewport: SubViewport, session: SessionData, scenario: Dictionary) -> Dictionary:
+	return MangaPitch.build(viewport, session, scenario)
+
+## The original low-poly pitch with capsule players.
+static func build_primitive_pitch(viewport: SubViewport, session: SessionData, scenario: Dictionary) -> Dictionary:
 	var world := Node3D.new()
 	viewport.add_child(world)
 	var environment_node := WorldEnvironment.new()
@@ -21,7 +27,7 @@ static func build_pitch(viewport: SubViewport, session: SessionData, scenario: D
 
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 62.0, 82.0)
-	camera.fov = 48.0
+	camera.fov = 68.0
 	world.add_child(camera)
 	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.make_current()
@@ -36,23 +42,157 @@ static func build_pitch(viewport: SubViewport, session: SessionData, scenario: D
 	fill_light.light_color = Color("#8ebcff")
 	fill_light.light_energy = 0.4
 	world.add_child(fill_light)
+	_add_stands(world)
 	_add_field(world)
-	var controlled_player := _add_players(world, session)
-	var ball := _mesh_instance(SphereMesh.new(), Color("#fff1a8"))
-	ball.scale = Vector3.ONE * 0.8
-	ball.position = field_to_world(_scenario_point(scenario, "ball"), 0.65)
-	world.add_child(ball)
-	return {"world": world, "camera": camera, "ball": ball, "player": controlled_player, "viewport": viewport}
+	var player_setup := _add_players(world, session, scenario)
+	var ball := create_ball(world, field_to_world(_scenario_point(scenario, "ball"), 0.65))
+	return {"world": world, "camera": camera, "ball": ball, "player": player_setup["controlled"], "team_players": player_setup["team"], "opponents": player_setup["opponents"], "viewport": viewport}
 
 ## Update the ball to show the current situation without rebuilding the pitch.
 static func set_scenario_ball(pitch: Dictionary, scenario: Dictionary, travel_seconds: float = 0.0) -> void:
-	var ball: MeshInstance3D = pitch.get("ball")
+	var ball: Node3D = pitch.get("ball")
 	if is_instance_valid(ball):
-		var destination := field_to_world(_scenario_point(scenario, "ball"), 0.65)
+		var destination := field_to_world(_scenario_point(scenario, "ball"), _ball_height(pitch))
 		if travel_seconds > 0.0:
-			ball.create_tween().tween_property(ball, "position", destination, travel_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			MatchAudio.play_ball()
+			ball.create_tween().tween_callback(MangaPitch.face_ball.bind(pitch)).set_delay(travel_seconds)
+			var pass_tween := ball.create_tween().set_parallel(true)
+			pass_tween.tween_property(ball, "position", destination, travel_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			pass_tween.tween_property(ball, "rotation", ball.rotation + Vector3(TAU, 0.0, TAU), travel_seconds).set_trans(Tween.TRANS_LINEAR)
 		else:
 			ball.position = destination
+			MangaPitch.face_ball(pitch)
+
+## Resting height of the ball's centre on this pitch.
+static func _ball_height(pitch: Dictionary) -> float:
+	return MangaPitch.ball_radius() if pitch.has("stadium") else 0.65
+
+static func set_scenario_players(pitch: Dictionary, session: SessionData, scenario: Dictionary) -> void:
+	var team_players: Array = pitch.get("team_players", [])
+	var opponents: Array = pitch.get("opponents", [])
+	var scenario_team_size := int(scenario.get("team_size", session.team_size))
+	var positions: Array = ScenarioData.positions_for(scenario_team_size)
+	var arranged := arrange_players(positions, scenario, String(scenario.get("position_id", session.position_id)))
+	var us: Array = arranged["us"]
+	var them: Array = arranged["them"]
+	for index in range(positions.size()):
+		if index < team_players.size() and is_instance_valid(team_players[index]):
+			(team_players[index] as Node3D).position = field_to_world(us[index], 0.0)
+		if index < opponents.size() and is_instance_valid(opponents[index]):
+			(opponents[index] as Node3D).position = field_to_world(them[index], 0.0)
+
+## Where every player stands for `scenario` (field coordinates), as
+## {"us": Array[Vector2], "them": Array[Vector2]} in the order of `positions`.
+## Rules ported from the web game: custom points first (players_us /
+## players_them), then each "forced_opponents" point takes the nearest field
+## opponent and each "mates" point the nearest free team mate; when the other
+## team has the ball and the moment is not "press", the team mate nearest the
+## ball (within presser_reach) steps in front of it, kept presser_clearance
+## away from the good spot so the child's answer stays open.
+static func arrange_players(positions: Array, scenario: Dictionary, me_id: String) -> Dictionary:
+	var custom_team: Variant = scenario.get("players_us", [])
+	var custom_opponents: Variant = scenario.get("players_them", [])
+	var us: Array[Vector2] = []
+	var them: Array[Vector2] = []
+	var me := -1
+	var keeper := -1
+	for index in range(positions.size()):
+		var position: Dictionary = positions[index]
+		var default_point := Vector2(float(position.get("x", 50.0)), float(position.get("y", 67.0)))
+		us.append(_custom_player_point(custom_team, index, default_point))
+		them.append(_custom_player_point(custom_opponents, index, Vector2(100.0 - default_point.x, 140.0 - default_point.y)))
+		if String(position.get("id", "")) == me_id:
+			me = index
+		if String(position.get("role", "")) == "GK":
+			keeper = index
+	var fixed_them: Dictionary = {}
+	for point: Vector2 in _points(scenario.get("forced_opponents", [])):
+		var nearest := _nearest(them, point, func(index: int) -> bool: return index == keeper or fixed_them.has(index))
+		if nearest >= 0:
+			them[nearest] = point
+			fixed_them[nearest] = true
+	var fixed_us: Dictionary = {}
+	for point: Vector2 in _points(scenario.get("mates", [])):
+		var nearest := _nearest(us, point, func(index: int) -> bool: return index == keeper or index == me or fixed_us.has(index))
+		if nearest >= 0:
+			us[nearest] = point
+			fixed_us[nearest] = true
+	if String(scenario.get("state", "")) == "close" and not bool(scenario.get("press", false)):
+		var ball := _scenario_point(scenario, "ball")
+		var presser := _nearest(us, ball, func(index: int) -> bool: return index == keeper or index == me or fixed_us.has(index))
+		var settings := ScenarioData.MATCH_SETTINGS
+		if presser >= 0 and us[presser].distance_to(ball) < float(settings.get("presser_reach", 42.0)):
+			var spot := Vector2(ball.x + (50.0 - ball.x) * 0.06, clampf(ball.y + 9.0, 10.0, 128.0))
+			var target := _scenario_point(scenario, "target")
+			var clearance := float(settings.get("presser_clearance", 14.0))
+			if spot.distance_to(target) < clearance:
+				spot.x = clampf(target.x + (clearance if spot.x >= target.x else -clearance), 6.0, 94.0)
+			us[presser] = spot
+			fixed_us[presser] = true
+	# Bodies never overlap: everyone except the child and the players the
+	# situation places on purpose steps aside to keep a minimum gap.
+	var everyone: Array[Vector2] = []
+	everyone.append_array(us)
+	everyone.append_array(them)
+	var fixed: Array[int] = []
+	if me >= 0:
+		fixed.append(me)
+	for index: int in fixed_us:
+		fixed.append(index)
+	for index: int in fixed_them:
+		fixed.append(us.size() + index)
+	var apart := BallPath.separate(everyone, fixed, float(ScenarioData.MATCH_SETTINGS.get("min_player_gap", 4.0)))
+	return {"us": apart.slice(0, us.size()), "them": apart.slice(us.size())}
+
+static func _points(raw: Variant) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	if raw is Array:
+		for point: Variant in raw:
+			if point is Array and point.size() >= 2:
+				result.append(Vector2(float(point[0]), float(point[1])))
+	return result
+
+static func _nearest(points: Array[Vector2], to: Vector2, skip: Callable) -> int:
+	var best := -1
+	var best_distance := INF
+	for index in range(points.size()):
+		if skip.call(index):
+			continue
+		var distance := points[index].distance_to(to)
+		if distance < best_distance:
+			best_distance = distance
+			best = index
+	return best
+
+static func _custom_player_point(points: Variant, index: int, fallback: Vector2) -> Vector2:
+	if points is Array and index < points.size():
+		var point: Variant = points[index]
+		if point is Array and point.size() >= 2:
+			return Vector2(float(point[0]), float(point[1]))
+	return fallback
+
+static func create_ball(parent: Node3D, location: Vector3) -> Node3D:
+	var ball := Node3D.new()
+	ball.position = location
+	parent.add_child(ball)
+	var core := SphereMesh.new()
+	core.radius = 0.8
+	core.height = 1.6
+	ball.add_child(_mesh_instance(core, Color("#fff4d6")))
+	var patch_mesh := SphereMesh.new()
+	patch_mesh.radius = 0.20
+	patch_mesh.height = 0.40
+	var patch_positions: Array[Vector3] = [
+		Vector3(0.0, 0.0, 0.73), Vector3(0.0, 0.0, -0.73),
+		Vector3(0.73, 0.0, 0.0), Vector3(-0.73, 0.0, 0.0),
+		Vector3(0.0, 0.73, 0.0), Vector3(0.0, -0.73, 0.0)
+	]
+	for patch_position in patch_positions:
+		var patch := _mesh_instance(patch_mesh, Color("#25364a"))
+		patch.scale = Vector3(0.72, 0.72, 0.72)
+		patch.position = patch_position
+		ball.add_child(patch)
+	return ball
 
 ## Convert a 100-by-140 tactical coordinate into the shared pitch's world space.
 static func field_to_world(point: Vector2, height: float = 0.18) -> Vector3:
@@ -189,22 +329,103 @@ static func _add_field(world: Node3D) -> void:
 	_add_goal(world, -44.0)
 	_add_goal(world, 44.0)
 
-static func _add_players(world: Node3D, session: SessionData) -> Node3D:
+static func _add_stands(world: Node3D) -> void:
+	var stand_colors: Array[Color] = [Color("#273651"), Color("#354563"), Color("#435272")]
+	for tier in range(stand_colors.size()):
+		var height := float(tier) * 2.2
+		for side: int in [-1, 1]:
+			_add_box(world, Vector3(float(side) * (34.0 + float(tier) * 1.5), 1.0 + height, 0.0), Vector3(4.0, 2.0, 88.0), stand_colors[tier])
+		for end: int in [-1, 1]:
+			_add_box(world, Vector3(0.0, 1.0 + height, float(end) * (48.0 + float(tier) * 1.5)), Vector3(66.0, 2.0, 4.0), stand_colors[tier])
+		if tier == stand_colors.size() - 1:
+			for side: int in [-1, 1]:
+				_add_box(world, Vector3(float(side) * 39.5, 9.2, 0.0), Vector3(1.0, 0.6, 96.0), Color("#77869e"))
+			_add_box(world, Vector3(0.0, 9.2, -54.0), Vector3(80.0, 0.6, 1.0), Color("#77869e"))
+	_add_crowd(world)
+	_add_box(world, Vector3(-31.0, 0.82, 0.0), Vector3(0.65, 1.45, 86.0), Color("#0f987b"))
+	_add_box(world, Vector3(31.0, 0.82, 0.0), Vector3(0.65, 1.45, 86.0), Color("#e18a28"))
+	_add_box(world, Vector3(0.0, 13.0, -53.1), Vector3(24.0, 7.0, 0.9), Color("#10253b"))
+	var scoreboard := Label3D.new()
+	scoreboard.name = "StadiumScoreboard"
+	scoreboard.text = "FIND THE SPACE"
+	scoreboard.position = Vector3(0.0, 13.2, -52.55)
+	scoreboard.font_size = 82
+	scoreboard.pixel_size = 0.012
+	scoreboard.modulate = Color("#ffd66b")
+	scoreboard.outline_size = 12
+	scoreboard.outline_modulate = Color("#10253b")
+	world.add_child(scoreboard)
+
+static func _add_crowd(world: Node3D) -> void:
+	var crowd_positions: Array[Vector3] = []
+	for tier in range(3):
+		var tier_height := 2.4 + float(tier) * 2.2
+		for side: int in [-1, 1]:
+			for seat in range(20):
+				var z_position := -40.0 + float(seat) * 4.2
+				crowd_positions.append(Vector3(float(side) * (34.0 + float(tier) * 1.5), tier_height, z_position))
+			for seat in range(13):
+				var x_position := -29.0 + float(seat) * 4.8
+				for end: int in [-1, 1]:
+					crowd_positions.append(Vector3(x_position, tier_height, float(end) * (48.0 + float(tier) * 1.5)))
+	var crowd_mesh := CapsuleMesh.new()
+	crowd_mesh.radius = 0.20
+	crowd_mesh.height = 0.92
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = crowd_mesh
+	multimesh.instance_count = crowd_positions.size()
+	var palette: Array[Color] = [Color("#f4c65e"), Color("#e9edf4"), Color("#e77b68"), Color("#6bb8e8"), Color("#63c892"), Color("#b69bea"), Color("#ed9fca")]
+	var random := RandomNumberGenerator.new()
+	random.seed = 941
+	for index in range(crowd_positions.size()):
+		var lean := deg_to_rad(random.randf_range(-5.0, 5.0))
+		var transform := Transform3D(Basis(Vector3.UP, lean), crowd_positions[index])
+		multimesh.set_instance_transform(index, transform)
+		multimesh.set_instance_color(index, palette[random.randi_range(0, palette.size() - 1)])
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
+	var crowd := MultiMeshInstance3D.new()
+	crowd.name = "StadiumCrowd"
+	crowd.multimesh = multimesh
+	crowd.material_override = material
+	world.add_child(crowd)
+
+static func _add_players(world: Node3D, session: SessionData, scenario: Dictionary) -> Dictionary:
 	var controlled_player: Node3D
-	for position: Dictionary in ScenarioData.positions_for(session.team_size):
-		var x_value := (float(position.get("x", 50.0)) - 50.0) * WORLD_SCALE
-		var z_value := (float(position.get("y", 67.0)) - 67.0) * WORLD_SCALE
-		var selected := String(position.get("id", "")) == session.position_id
-		var team_player := _add_player(world, Vector3(x_value, 0.0, z_value), Color("#d75236"), selected)
+	var team_players: Array[Node3D] = []
+	var opponents: Array[Node3D] = []
+	var positions: Array = ScenarioData.positions_for(int(scenario.get("team_size", session.team_size)))
+	var custom_team: Variant = scenario.get("players_us", [])
+	var custom_opponents: Variant = scenario.get("players_them", [])
+	for index in range(positions.size()):
+		var position: Dictionary = positions[index]
+		var default_point := Vector2(float(position.get("x", 50.0)), float(position.get("y", 67.0)))
+		var team_point := _custom_player_point(custom_team, index, default_point)
+		var opponent_point := _custom_player_point(custom_opponents, index, Vector2(100.0 - default_point.x, 140.0 - default_point.y))
+		var team_location := field_to_world(team_point, 0.0)
+		var opponent_location := field_to_world(opponent_point, 0.0)
+		var selected_position := String(scenario.get("position_id", session.position_id))
+		var selected := String(position.get("id", "")) == selected_position
+		var team_player := create_player(world, team_location, Color("#d75236"), selected, session)
+		team_players.append(team_player)
 		if selected:
 			controlled_player = team_player
-		_add_player(world, Vector3(-x_value, 0.0, -z_value), Color("#366eb8"), false)
-	return controlled_player
+		opponents.append(create_player(world, opponent_location, Color("#366eb8"), false, session))
+	return {"controlled": controlled_player, "team": team_players, "opponents": opponents}
 
-static func _add_player(world: Node3D, location: Vector3, shirt_color: Color, selected: bool) -> Node3D:
+static func create_player(world: Node3D, location: Vector3, shirt_color: Color, selected: bool, session: SessionData) -> Node3D:
 	var player := Node3D.new()
 	player.position = location
 	world.add_child(player)
+	var skin_colors: Array[Color] = [Color("#f1c8a4"), Color("#d9a078"), Color("#aa704e"), Color("#714733")]
+	var kit_colors: Array[Color] = [Color("#d75236"), Color("#3687bd"), Color("#8053b8"), Color("#26977a")]
+	var hair_colors: Array[Color] = [Color("#30243a"), Color("#563629"), Color("#b88248")]
+	var skin := skin_colors[clampi(session.skin_tone, 0, skin_colors.size() - 1)] if selected else Color("#d9a078")
+	if selected:
+		shirt_color = kit_colors[clampi(session.kit_style, 0, kit_colors.size() - 1)]
 	if selected:
 		var marker_mesh := CylinderMesh.new()
 		marker_mesh.top_radius = 1.0
@@ -213,18 +434,83 @@ static func _add_player(world: Node3D, location: Vector3, shirt_color: Color, se
 		var marker := _mesh_instance(marker_mesh, Color("#ffd66b"))
 		marker.position.y = 0.09
 		player.add_child(marker)
+	var legs := CapsuleMesh.new()
+	legs.radius = 0.23
+	legs.height = 1.35
+	var leg_pivots: Array[Node3D] = []
+	for side: int in [-1, 1]:
+		var pivot := Node3D.new()
+		pivot.position = Vector3(float(side) * 0.28, 1.12, 0.0)
+		player.add_child(pivot)
+		var leg := _mesh_instance(legs, Color("#202d45"))
+		leg.position.y = -0.52
+		pivot.add_child(leg)
+		leg_pivots.append(pivot)
 	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.62
-	body_mesh.height = 1.9
+	body_mesh.radius = 0.58
+	body_mesh.height = 1.72
 	var body := _mesh_instance(body_mesh, shirt_color)
-	body.position.y = 1.15
+	body.position.y = 1.48
 	player.add_child(body)
+	_add_box(player, Vector3(0.0, 1.48, 0.565), Vector3(0.13, 1.12, 0.07), Color("#ffe5a0"))
+	var arms := CapsuleMesh.new()
+	arms.radius = 0.19
+	arms.height = 1.16
+	var arm_pivots: Array[Node3D] = []
+	for side: int in [-1, 1]:
+		var pivot := Node3D.new()
+		pivot.position = Vector3(float(side) * 0.48, 1.92, 0.0)
+		player.add_child(pivot)
+		var arm := _mesh_instance(arms, skin)
+		arm.position = Vector3(float(side) * 0.13, -0.48, 0.0)
+		pivot.add_child(arm)
+		arm_pivots.append(pivot)
+	player.set_meta("run_arms", arm_pivots)
+	player.set_meta("run_legs", leg_pivots)
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.47
 	head_mesh.height = 0.94
-	var head := _mesh_instance(head_mesh, Color("#d9a078"))
-	head.position.y = 2.35
+	var head := _mesh_instance(head_mesh, skin)
+	head.position = Vector3(0.0, 2.53, 0.0)
 	player.add_child(head)
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.49
+	hair_mesh.height = 0.6
+	var hair := _mesh_instance(hair_mesh, hair_colors[clampi(session.hair_style, 0, hair_colors.size() - 1)] if selected else hair_colors[0])
+	hair.scale = Vector3(1.0, 0.56, 0.9)
+	if selected and session.hair_style == 1:
+		hair.scale = Vector3(1.03, 0.82, 0.95)
+	elif selected and session.hair_style == 2:
+		hair.scale = Vector3(1.0, 0.48, 0.86)
+	hair.position = Vector3(0.0, 2.81, -0.05)
+	player.add_child(hair)
+	if selected and session.hair_style == 1:
+		for curl_x in [-0.28, 0.0, 0.28]:
+			var curl_mesh := SphereMesh.new()
+			curl_mesh.radius = 0.18
+			curl_mesh.height = 0.28
+			var curl := _mesh_instance(curl_mesh, hair_colors[1])
+			curl.position = Vector3(curl_x, 2.98, 0.0)
+			player.add_child(curl)
+	elif selected and session.hair_style == 2:
+		var spike_mesh := CylinderMesh.new()
+		spike_mesh.top_radius = 0.015
+		spike_mesh.bottom_radius = 0.16
+		spike_mesh.height = 0.42
+		for spike_x in [-0.24, 0.0, 0.24]:
+			var spike := _mesh_instance(spike_mesh, hair_colors[2])
+			spike.position = Vector3(spike_x, 3.03, 0.0)
+			player.add_child(spike)
+	var eye_mesh := SphereMesh.new()
+	eye_mesh.radius = 0.055
+	eye_mesh.height = 0.11
+	for side: int in [-1, 1]:
+		var eye := _mesh_instance(eye_mesh, Color("#18263c"))
+		eye.position = Vector3(float(side) * 0.16, 2.55, 0.42)
+		player.add_child(eye)
+	var idle := player.create_tween().set_loops()
+	idle.tween_property(player, "position:y", location.y + 0.10, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	idle.tween_property(player, "position:y", location.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return player
 
 static func _add_goal(world: Node3D, z_position: float) -> void:

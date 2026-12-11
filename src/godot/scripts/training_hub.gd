@@ -14,6 +14,7 @@ const THEMES: Array[Dictionary] = [
 	{"id": "set", "title": "theme_set", "subtitle": "theme_set_sub", "color": "#6e4a8f"},
 	{"id": "daily", "title": "theme_daily", "subtitle": "theme_daily_sub", "color": "#a36b1e"}
 ]
+const TRAINING_BANNER: Texture2D = preload("res://assets/find_the_space/training_run_banner.png")
 
 func configure(session_data: SessionData) -> void:
 	_session = session_data
@@ -23,10 +24,7 @@ func _ready() -> void:
 		_build_screen()
 
 func _build_screen() -> void:
-	var background := ColorRect.new()
-	background.color = Color("#071321")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := MangaUi.backdrop(Color("#3fae6a"))
 	add_child(background)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -43,16 +41,29 @@ func _build_screen() -> void:
 	margin.add_child(content)
 	var title := Label.new()
 	title.text = Localization.text("training_title", _session.language)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", Color("#ffd66b"))
 	content.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = Localization.text("training_subtitle", _session.language)
+	subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_size_override("font_size", 18)
 	content.add_child(subtitle)
+	var banner := TextureRect.new()
+	banner.texture = TRAINING_BANNER
+	banner.custom_minimum_size = Vector2(0.0, 164.0)
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	banner.name = "TrainingRunBanner"
+	content.add_child(banner)
 	var profile := Label.new()
 	profile.text = "%s  ·  %d  ·  %s" % [
 		_session.player_name,
@@ -73,8 +84,9 @@ func _build_screen() -> void:
 func _theme_button(theme: Dictionary) -> Button:
 	var theme_id := String(theme["id"])
 	var button := Button.new()
-	button.custom_minimum_size.y = 78
+	button.custom_minimum_size.y = 112
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.add_theme_font_size_override("font_size", 19)
 	button.add_theme_color_override("font_color", Color.WHITE)
 	var available := false
@@ -99,11 +111,10 @@ func _theme_button(theme: Dictionary) -> Button:
 	return button
 
 func _button_style(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(13)
+	var style := MangaUi.button_style(color)
 	style.content_margin_left = 14.0
 	style.content_margin_right = 14.0
 	style.content_margin_top = 7.0
 	style.content_margin_bottom = 7.0
 	return style
+

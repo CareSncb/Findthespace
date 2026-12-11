@@ -1,0 +1,59 @@
+# Where each file came from, one entry per file. The door brought these files in as they
+# were, so each one's origin is unknown until you say: ai (with tool), you, cc0, licensed.
+# - path: index.html         # relative to this game's folder
+#   sha256: <its hash>       # the bytes it came in with
+#   origin: unknown          # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+- path: index.html
+  sha256: a68b960dde447fcdda6b9ce45c4308ba918b08d2ff1c8806472f54cf0f2e5413
+  origin: unknown
+- path: three.min.js         # copied from the project's assets/ so the page runs from this folder
+  sha256: 7ae04663bb431808bc025280122162029ea3a354efc5fcca8bd8f95d1a1933e9
+  origin: licensed           # three.js library (MIT licence), vendored
+- path: three-post.js        # copied from the project's assets/ so the page runs from this folder
+  sha256: 7efef311a689705cf04356addb4ea9582bda4d577997757f05e7dc9ec749c874
+  origin: licensed           # three.js post-processing add-ons (MIT licence), vendored
+- path: vendor/mocap.js          # motion-capture clips, made by tools/mocap-convert.py
+  sha256: 83ff932bdf813f1ea2241fc46c6c0637e7fd22c6457657257fe2dc592bd721d4
+  origin: cc0
+  source: https://opengameart.org/content/universal-animation-library
+  licence: CC0 1.0 (Universal Animation Library, Standard, by Quaternius)
+- path: vendor/body.js
+  sha256: 226707a5d4692df54ba98d4bb5c0932c35a3bd9fca470b7905f5f09caae08440
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/eye.png
+  sha256: 1d83e023d10bf5ccbea17b368709b46bc6783e6b3967d502beec367ddf5f6b7a
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/hair1.png
+  sha256: 958c56c2ac081f3c730f3aca745e37d2f939ca9b7eaf6bae0e121302cb4a7a14
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/hair2.png
+  sha256: f92d691addfaca24c96badcfca185b0f451cec770734d37961661cebb2564638
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/skin_dark.jpg
+  sha256: dd85fff1cb481dcd8c4c1b7d924030bb1fd7a0e3864c4b71bf209c51a4cdb8e9
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/skin_normal.jpg
+  sha256: fedb73ea0f4881bb5e72fe46eed96406f602aa256903a72a75665147659ec37b
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/skin_rough.jpg
+  sha256: d822be1b659f9854ce2be8866ec951bd0efe35a37a1ec0ddbcee87aa19438ba5
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); converted by tools/body-convert.py / tools/body-textures.ps1
+- path: vendor/body/skin_light.jpg
+  sha256: bc1c57c70e5d7dd5980bc9561298ba721be97919a4fdb7e56821402bd76cc186
+  origin: cc0
+  source: https://quaternius.itch.io/universal-base-characters
+  licence: CC0 1.0 (Universal Base Characters, Standard, by Quaternius); shrunk by tools/body-textures.ps1

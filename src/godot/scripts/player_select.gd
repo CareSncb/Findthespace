@@ -17,10 +17,7 @@ func _ready() -> void:
 	_build_screen()
 
 func _build_screen() -> void:
-	var background := ColorRect.new()
-	background.color = Color("#071321")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := MangaUi.backdrop(Color("#487acc"))
 	add_child(background)
 
 	var scroll := ScrollContainer.new()
@@ -73,12 +70,7 @@ func _add_profile_card(profile: Dictionary) -> void:
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0d2033")
-	style.border_color = Color("#f4bd4f")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(16)
-	card.add_theme_stylebox_override("panel", style)
+	card.add_theme_stylebox_override("panel", MangaUi.panel_style(Color("#0d2033"), 14))
 	_cards.add_child(card)
 
 	var row := HBoxContainer.new()
@@ -112,6 +104,8 @@ func _button(caption: String, color: Color) -> Button:
 	return button
 
 func _transparent_style(color: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+	if color.a > 0.0:
+		return MangaUi.button_style(color)
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_corner_radius_all(12)
@@ -120,3 +114,4 @@ func _transparent_style(color: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	style.content_margin_top = 8
 	style.content_margin_bottom = 8
 	return style
+

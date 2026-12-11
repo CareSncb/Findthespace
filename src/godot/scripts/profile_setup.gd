@@ -1,6 +1,14 @@
 extends Control
 class_name ProfileSetup
 
+## Stars and trophies needed for each profile shirt (index = kit_style).
+## The last two (black, gold) come from the web game, unlocked by trophies.
+const KIT_UNLOCK_STARS: Array[int] = [0, 3, 10, 25, 0, 0]
+const KIT_UNLOCK_TROPHIES: Array[int] = [0, 0, 0, 0, 10, 15]
+
+static func is_kit_unlocked(index: int, stars: int, trophies: int = 0) -> bool:
+	return index >= 0 and index < KIT_UNLOCK_STARS.size() and stars >= KIT_UNLOCK_STARS[index] and trophies >= KIT_UNLOCK_TROPHIES[index]
+
 signal profile_ready
 signal profile_cancelled
 
@@ -11,6 +19,9 @@ var _language_label: Label
 var _format_label: Label
 var _position_label: Label
 var _position_picker: OptionButton
+var _skin_picker: OptionButton
+var _hair_picker: OptionButton
+var _kit_picker: OptionButton
 var _error_label: Label
 var _format_picker: OptionButton
 var _fr_button: Button
@@ -31,10 +42,7 @@ func _ready() -> void:
 	_build_screen()
 
 func _build_screen() -> void:
-	var background := ColorRect.new()
-	background.color = Color("#071321")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := MangaUi.backdrop(Color("#d8642c"))
 	add_child(background)
 
 	var scroll := ScrollContainer.new()
@@ -134,6 +142,7 @@ func _build_screen() -> void:
 	_position_picker.add_theme_font_size_override("font_size", 21)
 	content.add_child(_position_picker)
 	_update_positions()
+	_add_appearance_controls(content)
 
 	_error_label = Label.new()
 	_error_label.add_theme_color_override("font_color", Color("#ffb2a5"))
@@ -157,18 +166,87 @@ func _choice_button(caption: String, highlighted: bool) -> Button:
 	button.add_theme_stylebox_override("pressed", _button_style(Color("#833326") if highlighted else Color("#10283b")))
 	return button
 
+func _add_appearance_controls(content: VBoxContainer) -> void:
+	var title := Label.new()
+	title.text = Localization.text("appearance_label", _session.language)
+	title.add_theme_color_override("font_color", Color("#ffd66b"))
+	title.add_theme_font_size_override("font_size", 20)
+	content.add_child(title)
+	_skin_picker = _appearance_picker()
+	_hair_picker = _appearance_picker()
+	_kit_picker = _appearance_picker()
+	for index in range(4):
+		_skin_picker.add_item(str(index))
+	var trophies := _session.won_trophies().size()
+	for index in range(KIT_UNLOCK_STARS.size()):
+		var kit_label := ("Maillot %d" if _session.language == "fr" else "Shirt %d") % (index + 1)
+		_kit_picker.add_item(kit_label)
+		_kit_picker.set_item_disabled(index, not is_kit_unlocked(index, _session.stars_earned, trophies))
+	for index in range(3):
+		_hair_picker.add_item(str(index))
+	content.add_child(_appearance_row("skin_label", _skin_picker))
+	content.add_child(_appearance_row("hair_label", _hair_picker))
+	content.add_child(_appearance_row("kit_label", _kit_picker))
+	_skin_picker.item_selected.connect(func(index: int) -> void: _session.skin_tone = index)
+	_hair_picker.item_selected.connect(func(index: int) -> void: _session.hair_style = index)
+	_kit_picker.item_selected.connect(func(index: int) -> void:
+		if is_kit_unlocked(index, _session.stars_earned, _session.won_trophies().size()):
+			_session.kit_style = index
+	)
+	_refresh_appearance_text()
+	_skin_picker.select(clampi(_session.skin_tone, 0, 3))
+	_hair_picker.select(clampi(_session.hair_style, 0, 2))
+	if not is_kit_unlocked(_session.kit_style, _session.stars_earned, trophies):
+		_session.kit_style = 0
+	_kit_picker.select(clampi(_session.kit_style, 0, KIT_UNLOCK_STARS.size() - 1))
+
+func _appearance_picker() -> OptionButton:
+	var picker := OptionButton.new()
+	picker.custom_minimum_size.y = 52.0
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.add_theme_font_size_override("font_size", 18)
+	return picker
+
+func _appearance_row(label_key: String, picker: OptionButton) -> Control:
+	var row := VBoxContainer.new()
+	var label := Label.new()
+	label.name = label_key
+	label.text = Localization.text(label_key, _session.language)
+	row.add_child(label)
+	row.add_child(picker)
+	return row
+
+func _refresh_appearance_text() -> void:
+	if _skin_picker == null:
+		return
+	var french := _session.language == "fr"
+	var skin_names = ["Clair", "Moyen", "Brun", "Foncé"] if french else ["Licht", "Medium", "Bruin", "Donker"]
+	var hair_names = ["Court", "Bouclé", "Ébouriffé"] if french else ["Kort", "Krullen", "Stekelig"]
+	var kit_names = ["Corail", "Bleu", "Violet", "Émeraude", "Noir", "Or"] if french else ["Koraal", "Blauw", "Paars", "Smaragd", "Zwart", "Goud"]
+	for index in range(skin_names.size()):
+		_skin_picker.set_item_text(index, skin_names[index])
+	for index in range(hair_names.size()):
+		_hair_picker.set_item_text(index, hair_names[index])
+	var trophies := _session.won_trophies().size()
+	for index in range(kit_names.size()):
+		var kit_text: String = kit_names[index]
+		if not is_kit_unlocked(index, _session.stars_earned, trophies):
+			kit_text += " · %d ★" % KIT_UNLOCK_STARS[index] if KIT_UNLOCK_TROPHIES[index] == 0 else " · %d 🏆" % KIT_UNLOCK_TROPHIES[index]
+		_kit_picker.set_item_text(index, kit_text)
+	_skin_picker.get_parent().get_node("skin_label").text = Localization.text("skin_label", _session.language)
+	_hair_picker.get_parent().get_node("hair_label").text = Localization.text("hair_label", _session.language)
+	_kit_picker.get_parent().get_node("kit_label").text = Localization.text("kit_label", _session.language)
+
 func _card_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0d2033")
-	style.border_color = Color("#f4bd4f")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(18)
+	var style := MangaUi.panel_style(Color("#0d2033"), 16, 4)
+	style.content_margin_left = 0.0
+	style.content_margin_right = 0.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 0.0
 	return style
 
 func _button_style(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(12)
+	var style := MangaUi.button_style(color)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 8
@@ -217,6 +295,7 @@ func _change_language(language_code: String) -> void:
 	_fr_button.add_theme_stylebox_override("normal", _button_style(Color("#b94b34") if language_code == "fr" else Color("#17334b")))
 	_nl_button.add_theme_stylebox_override("normal", _button_style(Color("#b94b34") if language_code == "nl" else Color("#17334b")))
 	_update_positions()
+	_refresh_appearance_text()
 
 func _on_format_selected(index: int) -> void:
 	_session.team_size = int(_format_picker.get_item_id(index))

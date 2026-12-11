@@ -1,19 +1,17 @@
-# Find the Space
+# Find The Space
 
-Jeu de football qui apprend aux enfants à bien se placer : le joueur écrit son prénom, choisit le 5, 8 ou 11 contre 11 et son poste, puis décide vite quand ouvrir ou fermer le jeu. En flamand et en français.
+Jeu de football pédagogique natif, développé avec Godot 4.7.2 et GDScript. Le jeu apprend aux enfants à lire le placement, créer de l’espace et choisir quand soutenir ou fermer le jeu. Les langues disponibles sont le français et le néerlandais.
 
-## Récupérer l'IPA
+## Projet iPhone
 
-Téléchargez directement la dernière version : [FindTheSpace-unsigned.ipa](https://github.com/CareSncb/Findthespace/releases/download/ipa-latest/FindTheSpace-unsigned.ipa). Le fichier est remplacé à chaque compilation.
+Le projet Godot se trouve à la racine. Il démarre sur `src/godot/scenes/main.tscn` et vise une interface portrait (390 × 844 comme taille de conception, mise à l’échelle par Godot). Ouvrir le dossier du projet avec Godot 4.7.2.
 
-Cet IPA n'est **pas signé** : Apple exige une signature pour l'installer sur un iPhone.
+L’export iOS et la compilation Xcode sont configurés dans `.github/workflows/ios.yml` sur un runner macOS. Le workflow produit un IPA non signé ; une signature Apple est nécessaire pour installer l’application sur un iPhone. Cette compilation ne peut pas être exécutée sur Windows sans runner macOS.
 
-- **Sur votre iPhone :** signez-le avec Sideloadly ou AltStore et un identifiant Apple gratuit. L'installation expire après environ 7 jours.
-- **Pour des testeurs :** il faut un compte Apple Developer payant, puis TestFlight.
+## Référence historique
 
-## Structure
+`src/game.html` est l’ancienne version navigateur conservée comme référence de contenu et de comportement. La livraison visée est l’application Godot pour iPhone.
 
-- `src/game.html` : le jeu, seul fichier à modifier pour changer le contenu.
-- `scripts/build-web.mjs` : prépare la page pour l'application, avec ses polices hors ligne.
-- `assets/icon-1024.png` : l'icône de l'application.
-- `.github/workflows/ios.yml` : la compilation sur Mac par GitHub Actions.
+## État de la refonte
+
+La configuration portrait, le thème partagé, l’illustration d’accueil, les premières animations et les commandes de volume sont en place. Les limites de validation et les travaux encore à réaliser sont consignés dans [le rapport de refonte](docs/migration/refonte-portrait.md).

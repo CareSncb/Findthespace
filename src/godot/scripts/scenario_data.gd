@@ -4,6 +4,8 @@ class_name ScenarioData
 const MATCH_SETTINGS: Dictionary = {
 	"situation_count": 8,
 	"decision_time_seconds": 3.0,
+	"one_star_accuracy": 0.20,
+	"two_star_accuracy": 0.45,
 	"three_star_accuracy": 0.70,
 	"hint_after_errors": 2,
 	"good_radius": {5: 15.0, 8: 13.0, 11: 11.0},
@@ -21,8 +23,24 @@ const MATCH_SETTINGS: Dictionary = {
 	"live_player_speed": 32.0,
 	"theme_situation_count": 6,
 	"theme_time_start": 4.6,
-	"theme_time_end": 3.4
+	"theme_time_end": 3.4,
+	# A team mate presses the ball when it is this close (field units)...
+	"presser_reach": 42.0,
+	# ...but never stands closer than this to the good spot.
+	"presser_clearance": 14.0,
+	# Minimum distance between two players' feet, in field units (≈ 2 world
+	# units, a shoulder width at match scale): bodies never overlap.
+	"min_player_gap": 4.0
 }
+
+static func stars_for_accuracy(accuracy: float) -> int:
+	if accuracy >= float(MATCH_SETTINGS["three_star_accuracy"]):
+		return 3
+	if accuracy >= float(MATCH_SETTINGS["two_star_accuracy"]):
+		return 2
+	if accuracy >= float(MATCH_SETTINGS["one_star_accuracy"]):
+		return 1
+	return 0
 
 const POSITION_SETS: Dictionary = {
 	5: [
@@ -129,10 +147,12 @@ static func thematic_scenarios_for(team_size: int, position_id: String, theme_id
 		_theme("s_fb_2", "set", "FB", "close", [3,80], [12,90], [11,72], [50,104], "Sur leur touche, place-toi entre ton joueur et ton but.", "Bij hun inworp ga je tussen jouw speler en je doel staan."),
 		_theme("s_cm_1", "set", "CM", "open", [4,4], [50,76], [44,14], [50,118], "Reste disponible derrière l’action pour récupérer le ballon repoussé.", "Blijf aanspeelbaar achter de actie om de weggewerkte bal op te vangen.")
 	]
+	all.append_array(_ported_situations())
+	var position := position_for(team_size, position_id)
 	var selected: Array[Dictionary] = []
 	for scenario: Dictionary in all:
 		if String(scenario.get("theme", "")) == theme_id and String(scenario.get("role", "")) == role:
-			selected.append(scenario)
+			selected.append(prepared(scenario, position))
 	return selected
 
 ## Return the role-specific situations with recorded mistakes, most frequent first.
@@ -200,7 +220,7 @@ static func create_open_close_rounds() -> Array[Dictionary]:
 	possession.shuffle()
 	var rounds: Array[Dictionary] = []
 	for team_has_ball: bool in possession:
-		rounds.append({"team_has_ball": team_has_ball})
+		rounds.append({"team_has_ball": team_has_ball, "state": "open" if team_has_ball else "close"})
 	return rounds
 
 ## Explain the role-specific positioning idea for the current possession.
@@ -214,9 +234,68 @@ static func feedback_for(position_id: String, team_size: int, language: String, 
 
 ## Return tactical moments appropriate for the selected player's role.
 static func tactical_scenarios_for(team_size: int, position_id: String) -> Array[Dictionary]:
-	var role := String(position_for(team_size, position_id).get("role", "CM"))
+	var position := position_for(team_size, position_id)
+	var role := String(position.get("role", "CM"))
+	var everyday: Array[Dictionary] = []
+	everyday.append_array(TACTICAL_SCENARIOS)
+	for scenario: Dictionary in _ported_situations():
+		if String(scenario.get("theme", "")).is_empty():
+			everyday.append(scenario)
 	var matches: Array[Dictionary] = []
-	for scenario: Dictionary in TACTICAL_SCENARIOS:
+	for scenario: Dictionary in everyday:
 		if String(scenario.get("role", "")) == role:
-			matches.append(scenario)
+			matches.append(prepared(scenario, position))
 	return matches
+
+## Moments ported from the web game (data/situations.json), loaded once.
+const SITUATIONS_PATH: String = "res://src/godot/data/situations.json"
+static var _ported: Dictionary = {}
+
+static func _ported_data() -> Dictionary:
+	if _ported.is_empty():
+		var file := FileAccess.open(SITUATIONS_PATH, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(file.get_as_text()) if file != null else null
+		_ported = parsed if parsed is Dictionary else {"situations": [], "alternatives": {}}
+	return _ported
+
+static func _ported_situations() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: Variant in _ported_data().get("situations", []):
+		if item is Dictionary:
+			result.append(item)
+	return result
+
+## Other good spots for a moment (web ALTS), keyed by role, state and ball.
+static func alternatives_for(scenario: Dictionary) -> Array:
+	var ball: Variant = scenario.get("ball", [50, 70])
+	var key := "%s|%s|%d,%d" % [scenario.get("role", ""), scenario.get("state", ""), int(ball[0]), int(ball[1])]
+	return (_ported_data().get("alternatives", {}) as Dictionary).get(key, [])
+
+## A copy of `scenario` ready for the player at `position`: alternatives
+## added, and mirrored left/right for a player on the right (x > 50); a
+## central player (x = 50) gets either side at random, like the web game.
+static func prepared(scenario: Dictionary, position: Dictionary) -> Dictionary:
+	var item := scenario.duplicate(true)
+	if not item.has("alternatives"):
+		var alternatives := alternatives_for(scenario)
+		if not alternatives.is_empty():
+			item["alternatives"] = alternatives.duplicate(true)
+	var x := float(position.get("x", 50.0))
+	if x > 50.0 or (is_equal_approx(x, 50.0) and randf() < 0.5):
+		item = mirrored(item)
+	return item
+
+## The same moment seen from the other side of the pitch (x -> 100 - x).
+static func mirrored(scenario: Dictionary) -> Dictionary:
+	var item := scenario.duplicate(true)
+	for key: String in ["ball", "target"]:
+		if item.get(key) is Array and (item[key] as Array).size() >= 2:
+			item[key] = [100.0 - float(item[key][0]), float(item[key][1])]
+	for key: String in ["decoys", "alternatives", "forced_opponents", "mates", "players_us", "players_them"]:
+		if item.get(key) is Array:
+			var points: Array = []
+			for point: Variant in item[key]:
+				points.append([100.0 - float(point[0]), float(point[1])] if point is Array and point.size() >= 2 else point)
+			item[key] = points
+	item["mirrored"] = not bool(scenario.get("mirrored", false))
+	return item

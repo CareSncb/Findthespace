@@ -11,6 +11,7 @@ var _round_index := 0
 var _correct := 0
 var _errors := 0
 var _scenario_events: Array[Dictionary] = []
+var _decision_started_ms := 0
 var _seconds := 0.0
 var _answered := false
 var _pitch: Dictionary = {}
@@ -35,15 +36,7 @@ func _ready() -> void:
 	set_process(true)
 
 func _build_pitch() -> void:
-	var container := SubViewportContainer.new()
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.stretch = true
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(container)
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(900, 600)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	container.add_child(viewport)
+	var viewport := MangaPitch.create_view(self)
 	_pitch = TacticalRules.build_pitch(viewport, _session, {})
 	var shade := ColorRect.new()
 	shade.color = Color(0.02, 0.06, 0.10, 0.16)
@@ -65,17 +58,12 @@ func _build_ui() -> void:
 	_hud.add_theme_constant_override("separation", 11)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	safe.add_child(_hud)
-	var header := HBoxContainer.new()
-	_hud.add_child(header)
-	var title := Label.new()
-	title.text = _theme_title()
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("#ffd66b"))
-	header.add_child(title)
-	var player := Label.new()
-	player.text = _session.player_name
-	header.add_child(player)
+	var position: Dictionary = ScenarioData.position_for(_session.team_size, _session.position_id)
+	var position_name := String(position.get(_session.language, position.get("fr", "")))
+	_hud.add_child(MatchAudio.create_match_header(
+		_theme_title(),
+		"%s  ·  %s  ·  %d" % [_session.player_name, position_name, _session.team_size]
+	))
 	var count := Label.new()
 	count.name = "RoundCount"
 	count.add_theme_font_size_override("font_size", 17)
@@ -210,6 +198,7 @@ func _show_round() -> void:
 	var count := int(ScenarioData.MATCH_SETTINGS["theme_situation_count"])
 	var blend := float(_round_index) / maxf(float(count - 1), 1.0)
 	_seconds = lerpf(float(ScenarioData.MATCH_SETTINGS["theme_time_start"]), float(ScenarioData.MATCH_SETTINGS["theme_time_end"]), blend)
+	_decision_started_ms = Time.get_ticks_msec()
 	_timer.max_value = _seconds
 	_timer.value = _seconds
 	_hud.get_node("RoundCount").text = Localization.text("situation_count", _session.language) % [_round_index + 1, count]
@@ -225,13 +214,15 @@ func _submit(index: int) -> void:
 	var scenario: Dictionary = _rounds[_round_index]
 	var is_correct := index >= 0 and bool(_options[index].get("correct", false))
 	var tip := String(scenario.get("tip", {}).get(_session.language, ""))
-	_scenario_events.append({"id": String(scenario.get("id", "")), "correct": is_correct})
+	_scenario_events.append({"id": String(scenario.get("id", "")), "state": String(scenario.get("state", "")), "correct": is_correct, "response_ms": maxi(0, Time.get_ticks_msec() - _decision_started_ms) if index >= 0 else -1})
 	if is_correct:
+		MatchAudio.play_correct()
 		_correct += 1
 		_errors = 0
 		_feedback.text = Localization.text("correct", _session.language) + "\n" + tip
 		_feedback.add_theme_color_override("font_color", Color("#9bf0b1"))
 	else:
+		MatchAudio.play_miss()
 		_errors += 1
 		_pitch["show_target"] = true
 		_pitch["hint_visible"] = _errors >= int(ScenarioData.MATCH_SETTINGS["hint_after_errors"])
@@ -239,6 +230,7 @@ func _submit(index: int) -> void:
 		if _pitch["hint_visible"]:
 			_feedback.text += "\n" + Localization.text("move_toward_space", _session.language)
 		_feedback.add_theme_color_override("font_color", Color("#ffd66b"))
+	MatchAudio.speak(_feedback.text, _session.language)
 	_markers.queue_redraw()
 	_continue.visible = true
 
