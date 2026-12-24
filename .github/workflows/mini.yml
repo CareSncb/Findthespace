@@ -1,0 +1,67 @@
+name: Mini Sculpteurs
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/mini-sculpteurs]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: MiniSculpteurs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: |
+          pnpm exec cap add ios --packagemanager SPM
+          pnpm exec cap sync ios
+          node native.mjs
+      - run: |
+          set -eo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath DD ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER build | tail -50
+          mkdir Payload
+          cp -R DD/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry MiniSculpteurs.ipa Payload
+          unzip -q MiniSculpteurs.ipa -d verify
+          app=verify/Payload/App.app
+          plutil -lint "$app/Info.plist"
+          exe=$(plutil -extract CFBundleExecutable raw "$app/Info.plist")
+          test -x "$app/$exe"
+          lipo -verify_arch arm64 "$app/$exe"
+          test -s "$app/public/index.html"
+          test -s "$app"/public/assets/worker-*.js
+          test -s "$app"/public/assets/*.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiniSculpteurs
+          path: MiniSculpteurs/MiniSculpteurs.ipa
+          if-no-files-found: error
+      - run: bash simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Captures
+          path: MiniSculpteurs/screens
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: ios
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MiniSculpteurs
+      - run: gh release create "$GITHUB_REF_NAME" MiniSculpteurs.ipa --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

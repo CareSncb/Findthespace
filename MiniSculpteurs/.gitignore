@@ -1,0 +1,5 @@
+test-results/
+playwright-report/
+.godot/
+*.import
+*.uid
