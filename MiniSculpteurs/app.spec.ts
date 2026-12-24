@@ -1,44 +1,91 @@
-import {test,expect} from '@playwright/test'
-for(const [width,height] of [[430,932],[932,430],[820,1180],[1180,820]]){
- test(width+' × '+height,async({page},info)=>{
- await page.setViewportSize({width,height})
- const errors:string[]=[]
- page.on('pageerror',e=>errors.push(e.message))
- await page.goto('/')
- const button=(name:string)=>page.getByRole('button',{name,exact:true})
- const snap=async(name:string)=>{await page.waitForTimeout(600);await page.screenshot({path:info.outputPath(name+'.png')})
- expect(await page.evaluate(()=>[...document.querySelectorAll('button')].every(b=>b.offsetWidth>=64&&b.offsetHeight>=64)&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
- await snap('home')
- await page.getByText('Je m’amuse').click()
- await page.getByText('🐱').click()
- await snap('studio')
- await button('ventre large').click()
- await button('Annuler').click()
- await button('Rétablir').click()
- await button('Suite').click()
- await button('tête rond').click()
- await page.getByLabel('Lettres du socle').fill('LEO')
- await page.reload()
- await page.getByText('Mes jouets').click()
- await button('Ouvrir').click()
- await expect(page.getByLabel('Lettres du socle')).toHaveValue('LEO')
- await button('Terminer').click()
- await snap('podium')
- await page.getByText('Donner à papa').click()
- await button('Accueil').click()
- const lock=button('Parents')
- await lock.hover();await page.mouse.down();await page.waitForTimeout(3200);await page.mouse.up()
- const [a,b]=(await page.locator('form').innerText()).match(/\d+/g)!.map(Number)
- await page.locator('form input').fill(String(a*b));await page.locator('form button').click()
- await page.waitForTimeout(1200)
- await snap('parent')
- for(const name of ['3MF multicolore','STL monochrome']){
- const download=page.waitForEvent('download')
- await button(name).click({timeout:8000});expect(await (await download).failure()).toBeNull()
- }
- await button('Accueil').click();await page.getByText('Je crée').click();await page.getByText('🤖').click()
- await button('Étirer').click();await button('Copier').click();await button('Trouer').click()
- await snap('free')
- expect(errors).toEqual([])
- })
+import { test, expect } from "@playwright/test";
+for (const [width, height] of [
+  [430, 932],
+  [932, 430],
+  [820, 1180],
+  [1180, 820],
+]) {
+  test(width + " × " + height, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const snap = async (name: string) => {
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: info.outputPath(name + ".png") });
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll("button")].every(
+              (b) =>
+                b.getClientRects().length === 0 ||
+                (b.offsetWidth >= 64 && b.offsetHeight >= 64),
+            ) && document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    };
+    await snap("home");
+    await page.getByText("Je m’amuse").click();
+    await page.getByText("🐱").click();
+    await snap("studio");
+    await button("ventre large").click();
+    await button("Annuler").click();
+    await button("Rétablir").click();
+    await button("Suite").click();
+    await button("tête rond").click();
+    await button("Suite").click();
+    await button("bouche").click();
+    await button("bouche rond").click();
+    await button("Suite").click();
+    await button("pieds").click();
+    await button("pieds rond").click();
+    await button("Suite").click();
+    await button("couronne").click();
+    await button("couronne rond").click();
+    await button("Suite").click();
+    await button("Peindre bleu").click();
+    const box = await page.locator(".scene").boundingBox();
+    if (!box) throw Error("Scène absente");
+    await page.touchscreen.tap(
+      box.x + box.width / 2,
+      box.y + box.height * 0.59,
+    );
+    await snap("paint");
+    await page.getByLabel("Lettres du socle").fill("LEO");
+    await page.reload();
+    await page.getByText("Mes jouets").click();
+    await button("Ouvrir").click();
+    await expect(page.getByLabel("Lettres du socle")).toHaveValue("LEO");
+    await button("Terminer").click();
+    await snap("podium");
+    await page.getByText("Donner à papa").click();
+    await button("Accueil").click();
+    const lock = button("Parents");
+    await lock.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(3200);
+    await page.mouse.up();
+    const [a, b] = (await page.locator("form").innerText())
+      .match(/\d+/g)!
+      .map(Number);
+    await page.locator("form input").fill(String(a * b));
+    await page.locator("form button").click();
+    await page.waitForTimeout(1200);
+    await snap("parent");
+    for (const name of ["3MF multicolore", "STL monochrome"]) {
+      const download = page.waitForEvent("download");
+      await button(name).click({ timeout: 8000 });
+      expect(await (await download).failure()).toBeNull();
+    }
+    await button("Accueil").click();
+    await page.getByText("Je crée").click();
+    await page.getByText("🤖").click();
+    await button("Étirer").click();
+    await button("Copier").click();
+    await button("Trouer").click();
+    await snap("free");
+    expect(errors).toEqual([]);
+  });
 }

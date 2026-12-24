@@ -1,1 +1,2 @@
-import ts from "typescript-eslint"; export default ts.config(...ts.configs.recommended)
+import ts from "typescript-eslint";
+export default ts.config(...ts.configs.recommended);
