@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     defaults:
       run:
         working-directory: MiniSculpteurs
@@ -47,11 +47,14 @@ jobs:
           path: MiniSculpteurs/MiniSculpteurs.ipa
           if-no-files-found: error
       - run: bash simulator.sh
+      - run: pnpm exec playwright install webkit && pnpm e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Captures
-          path: MiniSculpteurs/screens
+          path: |
+            MiniSculpteurs/screens
+            MiniSculpteurs/test-results
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: ios

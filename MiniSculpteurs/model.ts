@@ -3,7 +3,7 @@ export const palette=['#21bda9','#ff875b','#382c52','#fff6da','#ffc93f','#ac83f6
 export type Part={k:number,c:number,a:number,b:number,s:V,r:number,mirror:boolean,hole?:boolean,brush?:V[]}
 export type Toy={parts:Part[],name:string,height:number,slots:number[]}
 export const piece=(k:number,c:number,a=0,b=0,mirror=false):Part=>({k,c,a,b,s:[1,1,1],r:0,mirror})
-export function start():Toy{return {parts:[piece(0,0),piece(6,1),piece(12,2,.38,.12,true)],name:'',height:60,slots:palette.map((_,i)=>i+1)}}
+export function start():Toy{return {parts:[piece(0,0),piece(6,1,0,1.57),piece(12,2,.38,.12,true)],name:'',height:60,slots:palette.map((_,i)=>i+1)}}
 export const group=(p:Part)=>Math.floor(p.k/6)
 const sizes:V[]=[[15,13,17],[14,12,13],[2.65,2.4,3.3],[5,2,1.8],[4,3,7],[3,3,6],[4,5,9],[5,6,6],[4,8,4],[8,3,9],[11,10,5],[12,11,4],[13,4,13],[4,6,6],[6,6,6]]
 export type Shape={p:Part,id:number,o:V,d:V,angle:number,rank:number}
@@ -19,7 +19,9 @@ export function layout(t:Toy,factor=1){
  if(host){
  const n=[Math.sin(a)*Math.cos(b),-Math.cos(a)*Math.cos(b),Math.sin(b)]
  const depth=Math.min(...d)
- o=host.o.map((x,i)=>x+n[i]*(host.d[i]+Math.max(0,depth-1.6)*.66)) as V
+ const surface=point(host,n as V)
+ o=surface.map((x,i)=>x+n[i]*Math.max(0,depth-1.6)*.66) as V
+ if(g===7)o[2]=Math.max(o[2],d[2]+.35)
  }
  result.push({p,id,d,o,angle:(p.r*sign+(g===6?-a*.25:0)),rank:[2,3].includes(g)?2:g<2?0:1})
  }

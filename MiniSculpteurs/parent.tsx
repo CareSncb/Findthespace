@@ -1,0 +1,73 @@
+import {useEffect,useRef,useState} from 'react'
+import {Directory,Filesystem} from '@capacitor/filesystem'
+import {Share} from '@capacitor/share'
+import {Thumb} from './scene'
+import {group,palette,type Toy} from './model'
+import {useDB,put,update,native,parse,type Entry} from './store'
+import type {make} from './engine'
+export function Lock({enter}:{enter:()=>void}){
+ const timer=useRef(0),[waiting,wait]=useState(false)
+ function cancel(){clearTimeout(timer.current);wait(false)}
+ return <button aria-label="Parents" style={{touchAction:'none'}} onContextMenu={e=>e.preventDefault()} onPointerDown={()=>{wait(true);timer.current=window.setTimeout(()=>{cancel();enter()},3000)}} onPointerCancel={cancel} onPointerLeave={cancel} onPointerUp={cancel}>{waiting?'⏳':'🔒'}</button>
+}
+async function share(name:string,bytes:Uint8Array){
+ if(native){
+ let data=''
+ for(let i=0;i<bytes.length;i+=16384)data+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ const {uri}=await Filesystem.writeFile({path:name,data:btoa(data),directory:Directory.Documents})
+ await Share.share({title:name,files:[uri]})
+ }else{
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+}
+type Report=ReturnType<typeof make>
+function ReportCard({entry}:{entry:Entry}){
+ const t=entry.toy
+ const [result,set]=useState<Report>(),[error,fail]=useState(''),[msg,tell]=useState('')
+ function change(v:Partial<Toy>){put({...entry,toy:{...t,...v}})}
+ useEffect(()=>{
+ set(undefined);fail('')
+ const worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})
+ worker.onmessage=e=>{if(e.data.error)fail(e.data.error);else set(e.data);worker.terminate()}
+ worker.onerror=()=>{fail('Moteur indisponible. Relancez l’application.');worker.terminate()}
+ worker.postMessage(t)
+ return ()=>worker.terminate()
+ },[t])
+ function repair(){
+ put({...entry,id:crypto.randomUUID(),state:'atelier'})
+ change({parts:t.parts.map((p,i)=>({...p,hole:false,brush:[],r:0,s:[1,1,1],b:group(p)===1?1.57:p.b,a:i===0?0:p.a}))})
+ tell('Formes rééquilibrées, trous comblés et pinceau lissé. Original conservé dans la galerie.')
+ }
+ const send=(ext:string,data:Uint8Array)=>share('Mini-'+entry.id.slice(0,8)+'.'+ext,data).catch(()=>tell('Partage interrompu. Vérifiez le dossier Documents.'))
+ return <article>
+ <Thumb toy={t}/><p>{t.name} · {entry.state}</p>
+ <button className="text" onClick={()=>put({...entry,state:entry.state==='imprimée'?'à imprimer':'imprimée'})}>{entry.state==='imprimée'?'Remettre à imprimer':'Marquer imprimée'}</button>
+ <div><label>Hauteur en mm<input type="number" min="40" max="150" defaultValue={t.height} onBlur={e=>{const height=Math.max(40,Math.min(150,Math.round(Number(e.target.value))));e.target.value=String(height);change({height})}}/></label></div>
+ {error?<p role="alert">{error}</p>:!result?<p>Vérification en cours…</p>:<>
+ <p>{result.dims.map(v=>v.toFixed(1)).join(' × ')} mm · {(result.volume/1000).toFixed(1)} cm³ · {result.colors.length} couleurs</p>
+ <p>Un seul solide fermé, socle plat. {result.support>0?'Surplombs au-delà de 50°. Prévoyez des supports.':'Aucun surplomb critique repéré.'} Vérifiez les zones fines dans le trancheur.</p>
+ {result.colors.map(c=><label key={c}><b style={{color:palette[c],background:'#eee'}}>●</b> Filament<input type="number" min="1" max="99" defaultValue={t.slots[c]} onBlur={e=>{const slots=t.slots.slice();slots[c]=Math.max(1,Math.min(99,Math.round(Number(e.target.value))));change({slots})}}/></label>)}
+ <div className="wrap"><button className="text mint" onClick={()=>send('3mf',result.mf)}>3MF multicolore</button><button className="text" onClick={()=>send('stl',result.stl)}>STL monochrome</button></div>
+ </>}
+ <button className="text" onClick={repair}>Réparer automatiquement</button><p>{msg}</p>
+ </article>
+}
+export function Parent({home}:{home:()=>void}){
+ const [a]=useState(()=>Math.floor(Math.random()*7)+3),[b]=useState(()=>Math.floor(Math.random()*6)+4),[ok,allow]=useState(false)
+ const db=useDB(),[msg,tell]=useState(''),[id,pick]=useState('')
+ const entries=db.items.filter(x=>x.state!=='atelier'),entry=entries.find(x=>x.id===id)??entries[0]
+ const file=useRef<HTMLInputElement>(null)
+ return <main><button aria-label="Accueil" onClick={home}>🏠</button>
+ {!ok?<form onSubmit={e=>{e.preventDefault();if(Number(new FormData(e.currentTarget).get('answer'))===a*b)allow(true);else home()}}><label>{a} × {b}<input autoFocus name="answer" inputMode="numeric"/></label><button>✓</button></form>:<>
+ <h2>Atelier de papa</h2>
+ {localStorage.fileError==='yes'&&<p>Écriture dans Documents interrompue. Faites une sauvegarde.</p>}
+ <div className="wrap"><button className="text" onClick={()=>share('Mini-sauvegarde.json',new TextEncoder().encode(JSON.stringify(db))).catch(()=>tell('Partage interrompu'))}>Sauvegarder</button>
+ <button className="text" onClick={()=>file.current?.click()}>Restaurer</button>
+ <input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{
+ const f=e.target.files?.[0];if(!f)return
+ try{const data=parse(await f.text());if(confirm('Remplacer les galeries par la sauvegarde ?')){update(data);tell('Galeries restaurées.')}}catch{tell('Sauvegarde illisible. Galeries inchangées.')}
+ }}/></div><p>{msg}</p>
+ <div className="wrap">{entries.map(x=><button key={x.id} className="text" onClick={()=>pick(x.id)}><Thumb toy={x.toy}/>{x.toy.name} · {x.state}</button>)}</div>
+ {entry?<ReportCard key={entry.id} entry={entry}/>:<p>Aucun jouet reçu.</p>}
+ </>}</main>
+}

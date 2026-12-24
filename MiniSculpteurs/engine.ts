@@ -29,21 +29,38 @@ export function make(lib:ManifoldToplevel,t:Toy,res=36){
  return layout(t,scale).sort((a,b)=>b.rank-a.rank||b.id-a.id).map(sh=>{
  let m=keep(sphere.warp(v=>{const xyz=point(sh,v);xyz.forEach((x,i)=>v[i]=x)}))
  if(sh.p.hole){
- const hole=keep(keep(keep(M.cylinder(100,Math.min(...sh.d)*.36,-1,24,true)).rotate([90,0,0])).translate(sh.o))
+ const hole=keep(keep(keep(M.cylinder(500,Math.min(...sh.d)*.36,-1,32,true)).rotate([90,0,0])).translate(sh.o))
  m=keep(m.subtract(hole))
  }
  return {m,c:sh.p.c,d:sh.d}
  })
  }
  let list=shapes()
- for(let j=0;j<3;j++){
+ for(let j=0;j<9;j++){
  const top=Math.max(...list.map(x=>x.m.boundingBox().max[2]))
  if(Math.abs(top-t.height)<.001)break
  scale*=(t.height-2)/(top-2);list=shapes()
  }
  const bounds=list.map(x=>x.m.boundingBox())
  const radius=Math.max(...list[0].d.slice(0,2),...bounds.flatMap(b=>[...b.min.slice(0,2),...b.max.slice(0,2)].map(Math.abs)))*1.07
- const base=keep(M.cylinder(4,radius,radius-.8,64))
+ let base=keep(M.cylinder(4,radius,radius-.8,64))
+ const word=t.name.trim()
+ if(word){
+ // Alphabet sur cinq rangées de trois colonnes, en relief sur une plaque solidaire.
+ const letters='25755 65656 34443 65556 74647 74644 34553 55755 72227 11152 55655 44447 57755 57775 75557 75744 75573 75655 34716 72222 55557 55552 55775 55255 55222 71247'.split(' ')
+ const width=word.length*5+2
+ const block=(w:number,h:number,z:number,x:number,y:number,b:number)=>keep(keep(M.cube([w,h,z])).translate([x,y,b]))
+ base=keep(base.add(block(width,Math.max(6,radius*.45),8,-width/2,-radius-1,0)))
+ const strokes:Manifold[]=[]
+ for(const [i,l] of [...word].entries()){
+ const rows=letters[l.charCodeAt(0)-65]
+ if(!rows)continue
+ for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(Number(rows[j])&(4>>k))
+ strokes.push(block(1.3,2.2,1.3,-width/2+1.5+i*5+k*1.2,-radius-2.1,5.75-j*1.2))
+ }
+ const relief=keep(M.union(strokes))
+ list.unshift({m:relief,c:t.parts[0].c===3?2:3,d:[width,2,6]})
+ }
  const clip=keep(keep(M.cube([500,500,250])).translate([-250,-250,0]))
  list.push({m:base,c:t.parts[0].c,d:[radius,radius,2]})
  let all:Manifold|undefined
