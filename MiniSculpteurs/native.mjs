@@ -1,6 +1,16 @@
 import fs from 'node:fs'
 import sharp from 'sharp'
 const root='ios/App/App/'
+const delegate=root+'SceneDelegate.swift'
+const swift=fs.readFileSync(delegate,'utf8')
+if(!swift.includes('ClayController'))fs.writeFileSync(delegate,swift.replace('CAPBridgeViewController()','ClayController()')+`
+final class ClayController: CAPBridgeViewController {
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        webView?.evaluateJavaScript("window.dispatchEvent(new Event('memorywarning'))")
+    }
+}
+`)
 const path=root+'Info.plist'
 fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace('armv7','arm64').replace('<key>CAPACITOR_DEBUG','<key>UIFileSharingEnabled</key><true/><key>LSSupportsOpeningDocumentsInPlace</key><true/><key>UIRequiresFullScreen</key><true/><key>CAPACITOR_DEBUG'))
 for(const folder of ['AppIcon.appiconset','Splash.imageset']){

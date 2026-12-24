@@ -1,3 +1,4 @@
+import {probe} from './probe'
 import {Lock,Parent} from './parent'
 import {createRoot} from 'react-dom/client'
 import {useEffect,useState} from 'react'
@@ -23,7 +24,7 @@ function App(){
  <B label="Écouter" run={()=>say(hint)}>🔊</B><B label="Sons" run={()=>{localStorage.silent=quiet?'no':'yes';mute(!quiet)}}>{quiet?'🔕':'🔔'}</B>
  <Lock enter={()=>show('parent')}/>
  </header>
- {page==='home'&&<><h1>Mini <em>Sculpteurs</em></h1>
+ {page==='home'&&<><h1>Mini <em>Sculpteurs</em></h1><div className="hero"><Thumb toy={preset(0)}/><Thumb toy={preset(1)}/><Thumb toy={preset(4)}/></div>
  <div className="wrap">{['Je m’amuse','Je crée'].map((x,i)=><button className="tile" key={x} onClick={()=>{mode(!!i);show('start')}}>{i?'🚀':'🐣'}<span>{x}</span></button>)}</div>
  <button className="text" onClick={()=>show('gallery')}>🖼️ Mes jouets</button></>}
  {page==='profiles'&&<div className="wrap">{avatars.map((x,i)=><button className="tile" key={x} style={{background:palette[i]}} onClick={()=>{update({owner:i});home()}}>{x}</button>)}</div>}
@@ -32,4 +33,4 @@ function App(){
  </main>
 }
 document.addEventListener('click',e=>{if((e.target as Element).closest('button'))feedback()})
-void boot().then(()=>createRoot(document.getElementById('root')!).render(<App/>))
+void boot().then(()=>{createRoot(document.getElementById('root')!).render(<App/>);probe()})

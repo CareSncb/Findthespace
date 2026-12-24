@@ -8,5 +8,8 @@ for family in iPhone iPad; do
   xcrun simctl launch "$id" "$(node -p "require('./capacitor.config.json').appId")"
   sleep 10
   xcrun simctl io "$id" screenshot "screens/$family.png"
+  container=$(xcrun simctl get_app_container "$id" "$(node -p "require('./capacitor.config.json').appId")" data)
+  cat "$container/Library/Caches/mini-test.txt"
+  grep -q '^OK' "$container/Library/Caches/mini-test.txt"
   xcrun simctl shutdown "$id"
 done

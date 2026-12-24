@@ -1,21 +1,28 @@
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {SphereGeometry,Group} from 'three'
+import {SphereGeometry,Group,DoubleSide} from 'three'
 import {layout,point,palette,type Shape,type Toy,type Part} from './model'
 export const limit=(v:number,l:number,h:number)=>Math.max(l,Math.min(v,h))
 function Clay({sh,selected}:{sh:Shape,selected:boolean}){
+ const key=JSON.stringify(sh)
  const geo=useMemo(()=>{
- const g=new SphereGeometry(1,28,20),a=g.attributes.position
+ const cut=sh.p.hole?Math.asin(.36):0
+ const g=new SphereGeometry(1,32,24,0,Math.PI*2,cut,Math.PI-2*cut),a=g.attributes.position
+ if(cut){
+ const idx=Array.from(g.index!.array)
+ for(let j=0;j<32;j++){const k=j+24*33;idx.push(j,k,j+1,k,k+1,j+1)}
+ g.setIndex(idx)
+ }
  for(let i=0;i<a.count;i++)a.setXYZ(i,...point(sh,[a.getX(i),a.getY(i),a.getZ(i)]))
  g.computeVertexNormals()
  return g
- },[sh])
+ },[key])
  useEffect(()=>()=>geo.dispose(),[geo])
- return <mesh geometry={geo}><meshStandardMaterial color={palette[sh.p.c]} roughness={.73} emissive={selected?'#382820':'black'}/></mesh>
+ return <mesh geometry={geo}><meshStandardMaterial side={DoubleSide} color={palette[sh.p.c]} roughness={.73} emissive={selected?'#382820':'black'}/></mesh>
 }
 function Stage({toy,yaw,zoom,spin,id}:{toy:Toy,yaw:number,zoom:number,spin:boolean,id:number}){
  const ref=useRef<Group>(null),{size,camera,setDpr}=useThree()
- const shapes=useMemo(()=>layout(toy),[toy])
+ const shapes=useMemo(()=>layout(toy),[toy.parts])
  const slow=useRef(0)
  useFrame((_,dt)=>{
  if(spin&&ref.current)ref.current.rotation.z+=dt
@@ -24,7 +31,7 @@ function Stage({toy,yaw,zoom,spin,id}:{toy:Toy,yaw:number,zoom:number,spin:boole
  useEffect(()=>{camera.zoom=Math.min(size.width,size.height)/82*zoom;camera.updateProjectionMatrix()},[camera,size,zoom])
  return <><hemisphereLight args={['#fff8ea','#ffcbb3',1.8]}/><directionalLight position={[-45,70,65]} intensity={2.25}/><directionalLight position={[30,60,-45]} intensity={2.5} color="#ffeaf5"/>
  <group rotation={[-Math.PI/2+.18,0,0]}><group ref={ref} rotation={[0,0,yaw]}><group position={[0,0,-29]}>
- <mesh rotation={[Math.PI/2,0,0]} position={[0,0,2]}><cylinderGeometry args={[23,24,4,64]}/><meshStandardMaterial color={palette[toy.parts[0]?.c]||'#fff'}/></mesh>
+ <mesh rotation={[Math.PI/2,0,0]} position={[0,0,1.9]}><cylinderGeometry args={[23,24,4,64]}/><meshStandardMaterial color={palette[toy.parts[0]?.c]||'#fff'}/></mesh>
  {shapes.map((sh,i)=><Clay key={i} sh={sh} selected={!spin&&sh.id===id}/> )}
  </group></group></group></>
 }
@@ -83,5 +90,6 @@ export function Scene({toy,id,pick,edit,remove,view,turn,spin=false,brush,paint}
  if(gesture.current.moved&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]'))remove(gesture.current.index)
  }}>
  {gl&&!lost?<Canvas key={version} orthographic camera={{position:[0,0,160],near:.1,far:400}} dpr={[1,1.7]} onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lose(true);setTimeout(()=>{bump(v=>v+1);lose(false)},1500)})}}><Stage toy={toy} yaw={yaw} zoom={zoom} spin={spin} id={id}/></Canvas>:<Thumb toy={toy} yaw={yaw} zoom={zoom}/>}
+ {toy.name&&<strong className="plaque">{toy.name}</strong>}
  </div>
 }
