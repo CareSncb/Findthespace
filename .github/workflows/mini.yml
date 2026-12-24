@@ -2,13 +2,12 @@ name: Mini Sculpteurs
 on:
   workflow_dispatch:
   push:
-    branches: [build/mini-sculpteurs]
     tags: ['v*']
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     defaults:
       run:
         working-directory: MiniSculpteurs
