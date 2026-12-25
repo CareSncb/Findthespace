@@ -2,6 +2,7 @@ name: Mini Sculpteurs
 on:
   workflow_dispatch:
   push:
+    branches: [build/mini-sculpteurs]
     tags: ['v*']
 permissions:
   contents: read
@@ -40,7 +41,9 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$app/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2]'
           test -s "$app/public/index.html"
           test -s "$app"/public/assets/worker-*.js
-          test -s "$app"/public/assets/*.wasm
+          test -s "$app"/public/assets/manifold-*.wasm
+          test -s "$app"/public/assets/replicad_single-*.wasm
+          test -s "$app"/public/assets/cad-worker-*.js
       - uses: actions/upload-artifact@v4
         with:
           name: MiniSculpteurs

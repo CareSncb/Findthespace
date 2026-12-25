@@ -40,7 +40,12 @@ function meshData(m: Manifold) {
     support,
   };
 }
-export function make(lib: ManifoldToplevel, t: Toy, res = 36) {
+type Addon = {
+  meshes: { vertices: number[]; triangles: number[] }[];
+  tints: number[];
+  cut: boolean;
+};
+export function make(lib: ManifoldToplevel, t: Toy, res = 36, addon?: Addon) {
   const M = lib.Manifold,
     trash: Manifold[] = [];
   function keep(m: Manifold) {
@@ -195,77 +200,177 @@ export function make(lib: ManifoldToplevel, t: Toy, res = 36) {
       all.decompose().map(keep).length !== 1
     )
       throw Error("Pièce isolée ou maillage ouvert");
-    const box = all.boundingBox(),
-      delta = box.min.map((x, i) =>
-        i === 2 ? -x : -(x + box.max[i]) / 2,
-      ) as V;
-    const solid = keep(all.translate(delta)),
-      { stl, support } = meshData(solid);
-    let objects = "",
-      components = "",
-      meta = "",
-      materials = "",
-      i = 0,
-      sum = 0;
-    for (const [c, m] of colors) {
-      if (m.status() !== "NoError") throw Error("Couleur ouverte");
-      sum += m.volume();
-      const id = i + 2;
-      materials +=
-        '<base name="Pâte ' + id + '" displaycolor="' + palette[c] + 'FF"/>';
-      objects +=
-        '<object id="' +
-        id +
-        '" type="model" pid="1" pindex="' +
-        i +
-        '">' +
-        meshData(keep(m.translate(delta))).xml +
-        "</object>";
-      components += '<component objectid="' + id + '"/>';
-      meta +=
-        '<part id="' +
-        id +
-        '" subtype="normal_part"><metadata key="name" value="Pâte ' +
-        id +
-        '"/><metadata key="extruder" value="' +
-        t.slots[c] +
-        '"/></part>';
-      i++;
+    if (addon) {
+      const initial = all.volume();
+      for (const [i, raw] of addon.meshes.entries()) {
+        const mesh = new lib.Mesh({
+          numProp: 3,
+          vertProperties: new Float32Array(raw.vertices),
+          triVerts: new Uint32Array(raw.triangles),
+        }).merge(0.0001);
+        const tool = keep(new lib.Manifold(mesh));
+        if (tool.status() !== "NoError" || tool.volume() <= 0)
+          throw Error("Corps CAO ouvert");
+        if (!addon.cut && tool.boundingBox().min[2] < -0.001)
+          throw Error("Remontez le corps CAO au-dessus du plateau");
+        if (!addon.cut && keep(all.intersect(tool)).volume() < 1)
+          throw Error("Rapprochez le corps CAO pour former une attache");
+        for (const [c, m] of colors) {
+          const rest = keep(m.subtract(tool));
+          if (rest.volume() < 1e-6) colors.delete(c);
+          else colors.set(c, rest);
+        }
+        if (addon.cut) all = keep(all.subtract(tool));
+        else {
+          const c = addon.tints[i] ?? 0;
+          colors.set(c, colors.has(c) ? keep(colors.get(c)!.add(tool)) : tool);
+          all = keep(all.add(tool));
+        }
+      }
+      if (
+        all.status() !== "NoError" ||
+        all.volume() <= 0 ||
+        all.decompose().map(keep).length !== 1
+      )
+        throw Error("Cette opération détache une pièce");
+      if (Math.abs(initial - all.volume()) < 0.001)
+        throw Error("Cette opération ne modifie pas la forme du jouet");
+      if (
+        all.boundingBox().max[2] > 150.001 ||
+        all.boundingBox().min[2] > 0.001
+      )
+        throw Error("Vérifiez la hauteur ou le contact avec le plateau");
     }
-    if (Math.abs(sum - all.volume()) > 0.01)
-      throw Error("Volumes incompatibles");
-    const mf = zipSync(
-      {
-        "[Content_Types].xml": strToU8(
-          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/xml"/></Types>',
-        ),
-        "_rels/.rels": strToU8(
-          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
-        ),
-        "3D/3dmodel.model": strToU8(
-          '<model unit="millimeter" xml:lang="fr-FR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">' +
-            materials +
-            "</basematerials>" +
-            objects +
-            '<object id="20" type="model"><components>' +
-            components +
-            '</components></object></resources><build><item objectid="20"/></build></model>',
-        ),
-        "Metadata/model_settings.config": strToU8(
-          '<config><object id="20">' + meta + "</object></config>",
-        ),
-      },
-      { level: 2 },
+    const pack = packageSolids(all, colors, t.slots, minJoint, keep);
+    const preview = addon
+      ? [...colors].map(([color, m]) => {
+          const g = m.getMesh();
+          return {
+            color,
+            positions: g.vertProperties.slice(),
+            indices: g.triVerts.slice(),
+          };
+        })
+      : undefined;
+    return { ...pack, preview };
+  } finally {
+    trash.reverse().forEach((m) => m.delete());
+  }
+}
+function packageSolids(
+  all: Manifold,
+  colors: Map<number, Manifold>,
+  slots: number[],
+  minJoint: number,
+  keep: (m: Manifold) => Manifold,
+) {
+  const box = all.boundingBox(),
+    delta = box.min.map((x, i) => (i === 2 ? -x : -(x + box.max[i]) / 2)) as V;
+  const solid = keep(all.translate(delta)),
+    { stl, support } = meshData(solid);
+  let objects = "",
+    components = "",
+    meta = "",
+    materials = "",
+    i = 0,
+    sum = 0;
+  for (const [c, m] of colors) {
+    if (m.status() !== "NoError") throw Error("Couleur ouverte");
+    sum += m.volume();
+    const id = i + 2;
+    materials +=
+      '<base name="Pâte ' + id + '" displaycolor="' + palette[c] + 'FF"/>';
+    objects +=
+      '<object id="' +
+      id +
+      '" type="model" pid="1" pindex="' +
+      i +
+      '">' +
+      meshData(keep(m.translate(delta))).xml +
+      "</object>";
+    components += '<component objectid="' + id + '"/>';
+    meta +=
+      '<part id="' +
+      id +
+      '" subtype="normal_part"><metadata key="name" value="Pâte ' +
+      id +
+      '"/><metadata key="extruder" value="' +
+      slots[c] +
+      '"/></part>';
+    i++;
+  }
+  if (Math.abs(sum - all.volume()) > 0.01) throw Error("Volumes incompatibles");
+  const mf = zipSync(
+    {
+      "[Content_Types].xml": strToU8(
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/xml"/></Types>',
+      ),
+      "_rels/.rels": strToU8(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+      ),
+      "3D/3dmodel.model": strToU8(
+        '<model unit="millimeter" xml:lang="fr-FR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">' +
+          materials +
+          "</basematerials>" +
+          objects +
+          '<object id="20" type="model"><components>' +
+          components +
+          '</components></object></resources><build><item objectid="20"/></build></model>',
+      ),
+      "Metadata/model_settings.config": strToU8(
+        '<config><object id="20">' + meta + "</object></config>",
+      ),
+    },
+    { level: 2 },
+  );
+  return {
+    mf,
+    stl,
+    support,
+    minJoint,
+    volume: solid.volume(),
+    dims: box.max.map((x, i) => x - box.min[i]),
+    colors: [...colors.keys()],
+  };
+}
+// Le maillage OpenCascade sépare les sommets aux frontières des faces.
+// Rétablir une topologie commune avant le contrôle d'étanchéité.
+export function packageCAD(
+  lib: ManifoldToplevel,
+  meshes: { vertices: number[]; triangles: number[] }[],
+  tints: number[],
+) {
+  const trash: Manifold[] = [];
+  function keep(m: Manifold) {
+    trash.push(m);
+    return m;
+  }
+  try {
+    const colors = new Map<number, Manifold>();
+    let all: Manifold | undefined;
+    for (const [i, raw] of meshes.entries()) {
+      const mesh = new lib.Mesh({
+        numProp: 3,
+        vertProperties: new Float32Array(raw.vertices),
+        triVerts: new Uint32Array(raw.triangles),
+      }).merge(0.0001);
+      const m = keep(new lib.Manifold(mesh));
+      if (m.status() !== "NoError" || m.volume() <= 0)
+        throw Error("Corps ouvert. Vérifiez le solide " + (i + 1));
+      const c = tints[i] ?? 0;
+      const part = all ? keep(m.subtract(all)) : m;
+      if (part.volume() > 1e-6)
+        colors.set(c, colors.has(c) ? keep(colors.get(c)!.add(part)) : part);
+      all = all ? keep(all.add(m)) : m;
+    }
+    if (!all || all.status() !== "NoError") throw Error("Union impossible");
+    return packageSolids(
+      all,
+      colors,
+      palette.map((_, i) => i + 1),
+      Infinity,
+      keep,
     );
-    return {
-      mf,
-      stl,
-      support,
-      minJoint,
-      volume: solid.volume(),
-      dims: box.max.map((x, i) => x - box.min[i]),
-      colors: [...colors.keys()],
-    };
   } finally {
     trash.reverse().forEach((m) => m.delete());
   }

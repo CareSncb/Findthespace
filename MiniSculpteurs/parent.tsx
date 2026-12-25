@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
+const CAD = lazy(() => import("./cad"));
+const PrintView = lazy(() =>
+  import("./cad-scene").then((m) => ({ default: m.PrintView })),
+);
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { Thumb } from "./scene";
@@ -54,6 +58,9 @@ async function share(name: string, bytes: Uint8Array) {
 type Report = ReturnType<typeof make>;
 function ReportCard({ entry }: { entry: Entry }) {
   const t = entry.toy;
+  const designs = useDB((d) => d.designs);
+  const design = entry.addon && designs?.[entry.addon.index];
+  const cut = entry.addon?.cut;
   const [result, set] = useState<Report>(),
     [error, fail] = useState(""),
     [msg, tell] = useState("");
@@ -63,9 +70,13 @@ function ReportCard({ entry }: { entry: Entry }) {
   useEffect(() => {
     set(undefined);
     fail("");
-    const worker = new Worker(new URL("./worker.ts", import.meta.url), {
-      type: "module",
-    });
+    const worker = design
+      ? new Worker(new URL("./cad-worker.ts", import.meta.url), {
+          type: "module",
+        })
+      : new Worker(new URL("./worker.ts", import.meta.url), {
+          type: "module",
+        });
     worker.onmessage = (e) => {
       if (e.data.error) fail(e.data.error);
       else set(e.data);
@@ -75,9 +86,9 @@ function ReportCard({ entry }: { entry: Entry }) {
       fail("Moteur indisponible. Relancez l’application.");
       worker.terminate();
     };
-    worker.postMessage(t);
+    worker.postMessage(design ? { id: 1, doc: design, toy: t, cut } : t);
     return () => worker.terminate();
-  }, [t]);
+  }, [t, design, cut]);
   function repair() {
     put({ ...entry, id: crypto.randomUUID(), state: "atelier" });
     change({
@@ -101,7 +112,13 @@ function ReportCard({ entry }: { entry: Entry }) {
     );
   return (
     <article>
-      <Thumb toy={t} />
+      {result?.preview ? (
+        <Suspense fallback={<p>Préparation…</p>}>
+          <PrintView parts={result.preview} />
+        </Suspense>
+      ) : (
+        <Thumb toy={t} />
+      )}
       <p>
         {t.name} · {entry.state}
       </p>
@@ -137,6 +154,57 @@ function ReportCard({ entry }: { entry: Entry }) {
           />
         </label>
       </div>
+      {!!designs?.length && (
+        <div className="addon">
+          <label>
+            Projet CAO
+            <select
+              value={entry.addon?.index ?? -1}
+              onChange={(e) => {
+                const index = Number(e.target.value);
+                put({
+                  ...entry,
+                  state: "à imprimer",
+                  addon: index < 0 ? undefined : { index, cut: !!cut },
+                });
+              }}
+            >
+              <option value="-1">Aucun</option>
+              {designs.map((d, i) => (
+                <option key={i} value={i}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {design && (
+            <>
+              <select
+                aria-label="Combiner avec le jouet"
+                value={cut ? "cut" : "add"}
+                onChange={(e) =>
+                  put({
+                    ...entry,
+                    state: "à imprimer",
+                    addon: {
+                      index: entry.addon!.index,
+                      cut: e.target.value === "cut",
+                    },
+                  })
+                }
+              >
+                <option value="add">Fusionner</option>
+                <option value="cut">Creuser</option>
+              </select>
+              <p>
+                Origine au centre du socle, Z vertical. Réglez la position dans
+                le projet lié. La hauteur du jouet est réglée avant combinaison.
+                Vérifiez le résultat et la solidité des attaches.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       {error ? (
         <p role="alert">{error}</p>
       ) : !result ? (
@@ -149,8 +217,11 @@ function ReportCard({ entry }: { entry: Entry }) {
             couleurs
           </p>
           <p>
-            Un seul solide fermé, socle plat.{" "}
-            {Number.isFinite(result.minJoint) &&
+            {design
+              ? "Un solide fermé après combinaison. Les épaisseurs locales restent à vérifier."
+              : "Un seul solide fermé, socle plat."}{" "}
+            {!design &&
+              Number.isFinite(result.minJoint) &&
               "Pénétration mesurée au minimum " +
                 result.minJoint.toFixed(2) +
                 " mm."}{" "}
@@ -210,6 +281,13 @@ export function Parent({ home }: { home: () => void }) {
   const entries = db.items.filter((x) => x.state !== "atelier"),
     entry = entries.find((x) => x.id === id) ?? entries[0];
   const file = useRef<HTMLInputElement>(null);
+  const [cad, studio] = useState(false);
+  if (ok && cad)
+    return (
+      <Suspense fallback={<main>Chargement de l’atelier…</main>}>
+        <CAD close={() => studio(false)} share={share} />
+      </Suspense>
+    );
   return (
     <main>
       <button aria-label="Accueil" onClick={home}>
@@ -233,6 +311,9 @@ export function Parent({ home }: { home: () => void }) {
       ) : (
         <>
           <h2>Atelier de papa</h2>
+          <button className="text mint" onClick={() => studio(true)}>
+            Conception 3D avancée
+          </button>
           {localStorage.fileError === "yes" && (
             <p>Écriture dans Documents interrompue. Faites une sauvegarde.</p>
           )}

@@ -1,0 +1,312 @@
+.cad {
+  height: 100%;
+  padding: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  text-align: left;
+  background: #edf2f6;
+  color: #173248;
+  font:
+    500 15px -apple-system,
+    system-ui,
+    Arial,
+    sans-serif;
+}
+.cad button,
+.cad select,
+.cad input,
+.cad textarea {
+  font:
+    600 15px -apple-system,
+    system-ui,
+    Arial,
+    sans-serif;
+  color: #183346;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #cddbe3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+  padding: 9px 12px;
+  max-width: 100%;
+}
+.cad input,
+.cad textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  font:
+    16px ui-monospace,
+    monospace;
+  width: 100%;
+  text-align: left;
+}
+.cad textarea {
+  height: 155px;
+}
+.cad select {
+  max-width: 100%;
+  min-width: 0;
+}
+.cad button[aria-pressed="true"] {
+  background: #126e75;
+  color: white;
+  border-color: #0a5960;
+  box-shadow: 0 0 0 2px #90dfd0 inset;
+}
+.cad .cadhead,
+.cad .timeline,
+.cad .strip,
+.cad .viewbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.cad .cadhead,
+.cad .timeline {
+  padding: 7px;
+  background: #18384b;
+}
+.cad .cadhead select {
+  flex: 1;
+  max-width: 300px;
+}
+.cad .cadhead button,
+.cad .timeline button {
+  background: #244858;
+  color: white;
+  border-color: #437082;
+}
+.cad .timeline button[aria-pressed="true"] {
+  background: #126e75;
+}
+.cad .timeline > button {
+  font-size: 21px;
+  padding: 4px 12px;
+}
+.cad .timeline .strip {
+  flex: 1;
+}
+.cad .workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 35vw, 435px);
+  min-height: 0;
+  min-width: 0;
+}
+.cad .viewer,
+.cad .viewport {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+.cad .viewer {
+  background: radial-gradient(ellipse at center, #fbfdff, #d9e7ec);
+  display: grid;
+  place-items: stretch;
+}
+.cad .viewer > p {
+  text-align: center;
+  align-self: center;
+}
+.cad .viewbar {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  right: 8px;
+}
+.cad .viewbar button {
+  font-size: 13px;
+  padding: 6px 9px;
+  background: #ffffffd8;
+}
+.cad .viewbar button[aria-pressed="true"] {
+  background: #126e75;
+}
+.cad .metrics {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
+  pointer-events: none;
+  background: #ffffffcf;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.cad .inspector {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  background: #f8fafc;
+  border-left: 1px solid #d5e0e6;
+}
+.cad .panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px 30px;
+}
+.cad .tabs {
+  padding: 7px;
+  background: #e1ebef;
+}
+.cad .tabs button {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+.cad .toolgrid,
+.cad .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 9px 0;
+}
+.cad label {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.cad p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cad h3 {
+  margin: 16px 0 8px;
+  font-size: 17px;
+}
+.cad summary {
+  cursor: pointer;
+  padding: 14px 0;
+  border-top: 1px solid #cedce4;
+}
+.cad .swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cad .swatches button {
+  color: white;
+  text-shadow: 0 1px 3px #162c40;
+}
+.cad .swatches button[aria-pressed="true"] {
+  outline: 3px solid #18384b;
+}
+.cad .calc,
+.cad .warning,
+.cad .notice {
+  position: absolute;
+  left: 5%;
+  top: 38%;
+  max-width: 90%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #14364bef;
+  color: white;
+  font-size: 14px;
+  z-index: 4;
+}
+.cad .warning,
+.cad .notice {
+  background: #8c3943;
+}
+.cad .muted {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.cad .sketch {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.cad .sketch svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.cad .sketch .strip {
+  padding: 5px;
+}
+.cad .sketch input {
+  width: 80px;
+}
+@media (orientation: portrait) and (max-width: 850px) {
+  .cad .workspace {
+    grid-template-columns: 100%;
+    grid-template-rows: 52% 48%;
+  }
+  .cad .cadhead select {
+    padding: 5px;
+  }
+  .cad .toolgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cad .toolgrid button {
+    font-size: 14px;
+    padding: 6px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 500px) {
+  .cad .workspace {
+    grid-template-columns: minmax(0, 1fr) 43%;
+  }
+  .cad .cadhead,
+  .cad .timeline {
+    padding: 3px;
+  }
+  .cad .metrics {
+    font-size: 10px;
+    padding: 4px;
+  }
+}
+.cad .notice {
+  max-height: 40%;
+  overflow: auto;
+}
+.cad .warning {
+  max-height: 58%;
+  overflow: auto;
+}
+.cad .calc {
+  pointer-events: none;
+}
+.cad .tabs {
+  gap: 4px;
+  padding: 5px;
+}
+.cad .tabs button {
+  padding: 7px 5px;
+  flex: 1 0 auto;
+  font-size: 13px;
+}
+.addon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 12px auto;
+  font-size: 15px;
+}
+.addon label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+.addon select {
+  max-width: 100%;
+  min-width: 0;
+}

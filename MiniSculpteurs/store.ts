@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { validateDesign, type Design } from "./cad-model";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -7,10 +8,17 @@ export type Entry = {
   id: string;
   owner: number;
   toy: Toy;
+  addon?: { index: number; cut: boolean };
   free: boolean;
   state: "atelier" | "à imprimer" | "imprimée";
 };
-type Data = { version: 2; owner: number; items: Entry[]; time: number };
+type Data = {
+  version: 2;
+  owner: number;
+  items: Entry[];
+  time: number;
+  designs?: Design[];
+};
 export const native = Capacitor.isNativePlatform();
 const path = "MiniSculpteurs.json",
   directory = Directory.Documents,
@@ -58,6 +66,9 @@ export function parse(raw: string): Data {
       )
         throw Error("Pièce invalide");
   }
+  d.designs ??= [];
+  if (!Array.isArray(d.designs)) throw Error("Projets illisibles");
+  d.designs.forEach(validateDesign);
   return d;
 }
 const empty: Data = { version: 2, owner: 0, time: 0, items: [] };

@@ -2,6 +2,27 @@
 
 Atelier de figurines pour iPhone et iPad. L’enfant choisit un avatar, le poussin pour les étapes guidées ou la fusée pour l’atelier libre. Il peut aussi reprendre un jouet dans sa galerie. L’étoile ouvre le podium. « Donner à papa » place la création dans la liste parentale.
 
+## Conception 3D avancée
+
+Maintenir le cadenas pendant trois secondes, répondre à la multiplication, puis ouvrir **Conception 3D avancée**. La création de pièces techniques reste dans l’espace parent. Les deux parcours enfants sont conservés. Les outils avancés utilisent des cotes en millimètres et des angles en degrés.
+
+### Premier projet
+
+1. Ouvrir la bride réglable. Tourner avec un doigt et zoomer avec deux. Choisir **Haut**, **Face**, **Droite** ou **Iso** pour recadrer. Toucher deux points affiche la distance droite entre les points de surface touchés. Pour la précision, éditer les valeurs des opérations.
+2. Dans **Cotes**, passer de `rayon = 32` à `rayon = 36`. Le diamètre passe de 64 à 72 mm et le cercle de six trous suit le changement. Les variables utilisent des noms sans espace ni accent. Les expressions admettent les parenthèses, pi et les quatre opérations. Une variable peut utiliser celles des lignes précédentes.
+3. Dans la frise du bas, sélectionner une opération pour modifier ses cotes. La déplacer, la suspendre ou la dupliquer dans **Historique**. Une étape impossible est signalée et l’aperçu précédent reste visible. Corriger l’étape ou revenir en arrière avant d’exporter.
+4. **＋ Projet** propose une page vide, une copie, un fichier JSON ou cinq modèles. Pour une esquisse, utiliser **Construire → Esquisse extrudée → Modifier le profil**. Toucher la grille ajoute un sommet, le glisser le positionne et les champs X et Y affinent sa position. Le profil se ferme automatiquement. En mode Bézier, les points alternent entre contrôle et extrémité. La révolution utilise le plan XZ et tourne autour de Z.
+5. Pour une pièce indépendante, utiliser le mode **Corps séparé** sur la nouvelle forme. Dans **Corps**, sélectionner une pièce, la déplacer, l’aligner sur une autre, les combiner ou mesurer les interférences. L’alignement utilise les centres et les extrémités des boîtes englobantes. Le perçage au point utilise les coordonnées et la normale capturées au toucher. Il faut le repositionner si une modification antérieure déplace cette face.
+6. Pour personnaliser une figurine reçue, créer **Socle à suspendre** puis revenir dans **Parent**. Sur la fiche du jouet, sélectionner ce **Projet CAO** et **Fusionner**. Le socle se place à Z = 0. Le mode **Creuser** retire au contraire les volumes du projet. Les modifications du projet lié sont prises en compte au prochain calcul. Pour retrouver le jouet initial, choisir **Aucun**. L’aperçu de la fiche parent est celui de la combinaison. Les ateliers enfants conservent le modèle d’origine.
+
+### Fichiers et contrôles
+
+- **STEP** pour les solides CAO et **Plan SVG** pour les traits visibles en vue de dessus. Le STEP ne contient pas la frise des opérations. Le JSON de projet la conserve. Importer un solide STEP depuis Construire. Importer le JSON depuis ＋ Projet.
+- **3MF** reprend les couleurs et les numéros de filament des corps. Aux intersections de corps distincts, le premier conserve le volume commun. **STL** fusionne les volumes. Un assemblage peut comporter plusieurs solides indépendants. Les fonctions de renforcement du mode enfant ne s’appliquent pas aux opérations CAO. Vérifier la stabilité, les parois, les jeux et le tranchage. Les exports de la fiche parent incluent la figurine et sa modification.
+- La sauvegarde générale contient projets et figurines. Pour ménager la mémoire mobile, limite de 2 Mo par STEP, environ 3,9 millions de caractères pour enregistrer l’ensemble depuis l’atelier, 150 opérations, 48 occurrences par forme, 20 corps pour l’analyse de collision. Les calculs ont un délai de 60 secondes.
+- Le Worker CAO charge localement Replicad et son module WebAssembly OpenCascade à la demande. Le second moteur, Manifold, vérifie les maillages destinés à l’impression. Les licences sont incluses sous `public`. Sources de [Replicad et de sa configuration OpenCascade](https://github.com/sgenoud/replicad), versions épinglées dans le lockfile. Pour remplacer le module local, reconstruire le paquet compatible, changer la dépendance replicad-opencascadejs puis refaire le build. Le simulateur effectue un essai d’export STEP en plus de l’essai de figurine.
+- L’atelier couvre la modélisation de solides et le positionnement statique. La roue à dents trapézoïdales et le filet rond sont destinés aux maquettes. Il n’y a pas de solveur général de contraintes d’esquisse, de liaisons cinématiques, de gestion de tôlerie, d’analyse par éléments finis, de circuits électroniques, de FAO ou de lecture F3D.
+
 ## Essayer sous Windows
 
 Installer Node.js 24 et pnpm 11.25.0. Depuis le dépôt dans PowerShell, exécuter
